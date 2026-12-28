@@ -16,6 +16,7 @@ OBJECTS = RcppExports.o dggrid_bridge.o r_console.o \
   DGGRID/lib/DgConverterBase.o \
   DGGRID/lib/DgDVec2D.o \
   DGGRID/lib/DgDVec3D.o \
+  DGGRID/lib/DgDataFieldBase.o \
   DGGRID/lib/DgDataList.o \
   DGGRID/lib/DgDistanceBase.o \
   DGGRID/lib/DgDmdD4Grid2D.o \

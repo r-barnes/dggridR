@@ -1,5 +1,6 @@
 # DGGRID translation units dggridR links against. If an engine update makes the
 # package fail to load with an undefined symbol, add the file defining it here.
+# DgData* are only needed by builds with the undefined behavior sanitizer.
 DgAddressBase
 DgAddressType
 DgApSeq
@@ -14,6 +15,7 @@ DgCell
 DgConverterBase
 DgDVec2D
 DgDVec3D
+DgDataFieldBase
 DgDataList
 DgDistanceBase
 DgDmdD4Grid2D

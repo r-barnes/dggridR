@@ -57,6 +57,8 @@ jobs:
       - uses: r-hub/actions/platform-info@v1
       - uses: r-hub/actions/setup-deps@v1
       - uses: r-hub/actions/run-check@v1
+        with:
+          job-config: '{}'
 
   vendored-engine:
     runs-on: ubuntu-latest
