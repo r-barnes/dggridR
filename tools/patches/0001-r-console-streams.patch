@@ -1,0 +1,21 @@
+Route DGGRID's console output through R without pulling <Rcpp.h> into every
+translation unit. Upstream's DGGRIDR branch includes <Rcpp.h> from DgBase.h,
+which roughly triples compile time. dggridr_cout()/dggridr_cerr() are defined
+in src/r_console.cpp.
+
+--- a/include/dglib/DgBase.h
++++ b/include/dglib/DgBase.h
+@@ -46,9 +46,10 @@
+ 
+ // allow for R output from dggridR
+ #ifdef DGGRIDR
+-#include <Rcpp.h>
+-#define dgcout Rcpp::Rcout
+-#define dgcerr Rcpp::Rcerr
++std::ostream& dggridr_cout();
++std::ostream& dggridr_cerr();
++#define dgcout dggridr_cout()
++#define dgcerr dggridr_cerr()
+ #else
+ #define dgcout std::cout
+ #define dgcerr std::cerr

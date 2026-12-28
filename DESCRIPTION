@@ -1,14 +1,11 @@
 Package: dggridR
 Title: Discrete Global Grids
-Version: 4.1.7
-Date: 2026-05-29
+Version: 4.2.0
+Date: 2026-12-28
 Authors@R: c(person("Richard", "Barnes",    role = "aut", email = "rijard.barnes@gmail.com"),
              person("Kevin",   "Sahr",      role = c("aut", "cph"), email = "sahrk@sou.edu"),
              person("Sebastian", "Krantz",  role = c("ctb", "cre"), email = "sebastian.krantz@graduateinstitute.ch"),
-             person("Gerald",  "Evenden",   role = "cph"),
-             person("Angus",   "Johnson",   role = "cph"),
-             person("Frank",   "Warmerdam", role = "cph"),
-             person("Even",    "Rouault",   role = "cph"),
+             person("Uber Technologies, Inc.", role = "cph", comment = "Portions of DGGRID derived from H3"),
              person("Lian",    "Song",      role = "ctb"),
              person("Edzer",   "Pebesma",   role = "ctb")
              )
@@ -25,9 +22,9 @@ Encoding: UTF-8
 Language: en-US
 NeedsCompilation: yes
 Depends: R (>= 4.1.0)
-Imports: Rcpp (>= 0.12.12), collapse (>= 1.8.0), sf (>= 1.0), wk (>= 0.9.4)
+Imports: Rcpp (>= 1.0.0), collapse (>= 1.8.0), sf (>= 1.0)
 LinkingTo: Rcpp
-RcppModules: dgfuncs, gridgens, gridstats
-Suggests: R.rsp, testthat, ggplot2, maps, dplyr
+Suggests: R.rsp, testthat (>= 3.0.0), ggplot2, maps, dplyr
+Config/testthat/edition: 3
 VignetteBuilder: R.rsp
-RoxygenNote: 7.3.3
+RoxygenNote: 7.3.1
