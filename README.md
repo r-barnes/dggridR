@@ -1,5 +1,5 @@
 <!-- badges: start -->
-[![R-CMD-check](https://github.com/SebKrantz/dggridR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/SebKrantz/dggridR/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/r-barnes/dggridR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/r-barnes/dggridR/actions/workflows/R-CMD-check.yaml)
 [![dggridR status badge](https://fastverse.r-universe.dev/badges/dggridR)](https://fastverse.r-universe.dev/dggridR)
 [![CRAN status](https://www.r-pkg.org/badges/version/dggridR)](https://cran.r-project.org/package=dggridR) 
 [![cran checks](https://badges.cranchecks.info/worst/dggridR.svg)](https://cran.r-project.org/web/checks/check_results_dggridR.html)
@@ -124,9 +124,10 @@ the spacing of their center nodes for the ISEA3H grid type.
 Credits
 -------
 
-The `src/` directory contains a vendored copy of
-[DGGRID v9.0b](https://github.com/SebKrantz/DGGRID) by Kevin Sahr, maintained
-as a fork at [SebKrantz/DGGRID](https://github.com/SebKrantz/DGGRID).
+The `src/DGGRID/` directory contains a vendored copy of
+the parts of [DGGRID](https://github.com/sahrk/DGGRID) by Kevin Sahr that the
+package needs. `src/DGGRID/VERSION` says which release. See `CONTRIBUTING.md` for
+how to update it.
 
 **Richard Barnes** built the original R package and hand-written Rcpp bridge, including:
 
@@ -147,7 +148,6 @@ as a fork at [SebKrantz/DGGRID](https://github.com/SebKrantz/DGGRID).
 * Added `densify` parameter to grid-materialization functions
 * Added `orient = "RANDOM"` to `dgconstruct()` for random icosahedral orientation
 
-The package relies on several bundled libraries, as noted in the **Licensing** section below.
 
 
 
@@ -157,12 +157,26 @@ Licensing
 This package is released under the **GNU Affero General Public License v3 or
 later** (AGPL ≥ 3), as stated in `LICENSE.md`.
 
-The following bundled libraries in `src/` have their own licenses:
+The bundled DGGRID engine in `src/DGGRID` is by Kevin Sahr and is also under the
+AGPL v3. Parts of it are derived from Uber's H3, which is under the Apache License
+2.0: see `src/DGGRID/LICENSE.H3`.
 
- * **clipper**: Boost Software License v1.0 (Angus Johnson)
- * **dggrid**: Released as public domain software by Kevin Sahr
- * **proj4lib**: Released into the public domain by Gerald Evenden
- * **shapelib**: MIT-style license (Frank Warmerdam)
+
+
+How do you know that it works?
+------------------------------
+
+The tests in `tests/testthat/test-invariants.R` check every supported combination
+of projection, topology, and aperture against properties which any correct grid
+must have, rather than against previous output:
+
+* Cell IDs survive a round trip through the cell's centre
+* The cells tile the sphere: their areas sum to its area and they meet edge to edge
+* Points are inside the boundary of the cell they're put in
+* ISEA cells have equal areas
+* Neighbors are exactly the cells sharing an edge; parents and children agree
+* The ISEA projection matches the independent implementation in
+  [PROJ](https://proj.org/en/stable/operations/projections/isea.html)
 
 
 
@@ -182,4 +196,4 @@ Citing this Package
 
 Please cite this package as:
 
- > Richard Barnes, Kevin Sahr, and Sebastian Krantz (2026). dggridR: Discrete Global Grids for R. R package version 4.1.0. https://sebkrantz.github.io/dggridR/ doi:10.5281/zenodo.1322866
+ > Richard Barnes, Kevin Sahr, and Sebastian Krantz (2026). dggridR: Discrete Global Grids for R. R package version 4.2.0. https://sebkrantz.github.io/dggridR/ doi:10.5281/zenodo.1322866

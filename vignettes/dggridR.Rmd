@@ -501,8 +501,8 @@ head(bins)
 
 ## Grid Neighbours
 
-`dgneighbors()` returns the 6 adjacent cells for each hexagonal cell (not
-supported for triangular grids).
+`dgneighbors()` returns the cells sharing an edge with each cell: 6 for a hexagon,
+5 for a pentagon, and 4 for a diamond (not supported for triangular grids).
 
 ```{r, results='hide', warning=FALSE, error=FALSE, message=FALSE}
 library(dggridR)
@@ -619,12 +619,10 @@ grid resolution):
 
 ```{r, results='hide', warning=FALSE, error=FALSE, message=FALSE, fig.align='center', fig.width=6, fig.height=4, echo=FALSE}
 
-lat <- c(90,-90,26.57,-26.57,26.57,-26.57,26.57,-26.57,26.57,-26.57,26.57,-26.57)
-lon <- c(0,0,0,36,72,108,144,180,216,252,288,324)
-
 dggs  <- dgconstruct(area=100000, metric=FALSE, resround='nearest')
-cells <- dgGEO_to_SEQNUM(dggs,lon,lat)$seqnum
-grid  <- dgcellstogrid(dggs,cells) #Get grid
+grid  <- dgearthgrid(dggs)
+#Pentagons have five vertices, the first of which is repeated to close the polygon
+grid  <- grid[sapply(st_geometry(grid), function(cell) nrow(cell[[1]])) == 6, ]
 grid  <- st_wrap_dateline(grid, options = c("WRAPDATELINE=YES","DATELINEOFFSET=180"), quiet = TRUE)
 
 #Get polygons for each country of the world
@@ -679,7 +677,7 @@ enhancements, we want to hear about them.
 
 Please cite this package as:
 
- > Richard Barnes, Kevin Sahr, and Sebastian Krantz (2026). dggridR: Discrete Global Grids for R. R package version 4.1.0. "https://github.com/r-barnes/dggridR/" \doi{10.5281/zenodo.1322866}
+ > Richard Barnes, Kevin Sahr, and Sebastian Krantz (2026). dggridR: Discrete Global Grids for R. R package version 4.2.0. "https://github.com/r-barnes/dggridR/" \doi{10.5281/zenodo.1322866}
 
 
 

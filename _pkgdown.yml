@@ -80,7 +80,7 @@ reference:
 - title: "Cell Relationships"
   desc: >
     Query spatial relationships between cells.
-    `dgneighbors()` finds adjacent hexagonal cells;
+    `dgneighbors()` finds adjacent cells;
     `dgchildren()` and `dgparent()` navigate the grid hierarchy across resolution levels.
 - contents:
   - dgneighbors
@@ -96,11 +96,7 @@ reference:
     Functions follow the naming convention `dgINPUT_to_OUTPUT`.
     `dgGEO_to_SEQNUM()` and `dgSEQNUM_to_GEO()` are the most commonly used.
 - contents:
-  - starts_with("dgGEO_to_")
-  - starts_with("dgSEQNUM_to_")
-  - starts_with("dgQ2DI_to_")
-  - starts_with("dgQ2DD_to_")
-  - starts_with("dgPROJTRI_to_")
+  - dg_conversions
 
 - title: "Data"
   desc: "Example dataset and helper utilities bundled with the package."

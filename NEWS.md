@@ -1,3 +1,31 @@
+# dggridR 4.2.0
+
+## Results that change
+
+* **Diamond grids now give the right answers.** All previous versions built them with the wrong neighbourhood metric, which made DGGRID use an unfinished implementation. In version 3.1.1 about 7% of points at resolution 1, falling to 1% at resolution 5, were given an ID that doesn't exist or that of a cell far away. Please redo analyses which used `topology = "DIAMOND"`. Hexagon and triangle grids weren't affected.
+* `area`, `spacing`, and `cls` given with `metric = FALSE` now choose the right resolution. Square miles were converted to square kilometers using the factor for miles, so asking for 1000 mi² cells gave 333 mi² ones.
+* `dgshptogrid()` returns the cells which intersect the features, as documented, rather than those intersecting their bounding box. It also transforms features to longitude/latitude if they have another CRS.
+* `dgrectgrid()` and `dgshptogrid()` choose a suitable `cellsize` by default, so no longer miss cells of fine grids (#61, #77). They warn if you give one that's too coarse.
+* `dgrectgrid()` takes `minlon > maxlon` to mean that the rectangle crosses the antimeridian.
+* `dgparent()` returns the cell containing the center of each cell. It could return one which only touched it at a corner.
+* `dgmaxcell()` and `dggetres()` are right for mixed aperture grids and no longer overflow at fine resolutions.
+* The vertices of triangles are now listed counter-clockwise, like those of all other cells.
+
+## Errors instead of garbage
+
+* Missing or infinite coordinates give an `NA` cell. They used to give 1.5e19.
+* It's now an error to give latitudes outside of [-90, 90], coordinate vectors with different lengths, or cell IDs which aren't in the grid; or to use grids with so many cells that R can't represent their IDs exactly.
+* Asking to round to a resolution which doesn't exist is an error.
+* Diamond and triangle grids must have `aperture = 4`, which is now their default.
+
+## Other changes
+
+* DGGRID has been updated from 9.0b to 9.41. It's now an unmodified copy of a release from <https://github.com/sahrk/DGGRID>, apart from two small patches which send its messages to the R console.
+* This fixes the crash on loading the package that kept 4.1 off CRAN. The cause was in DGGRID: a global in `DgHierNdx.cpp` was initialised by copying globals from other files, which might not have been initialised yet. It crashes with GCC 16 without any involvement by R, Rcpp, or C++ I/O, so the workarounds for those have been removed.
+* `dgconstruct()` returns an object with class `dggs`, which has a `print()` method. It can still be used as a list.
+* The C++ interface to DGGRID has been rewritten, and the wk dependency removed.
+* New tests check that grids of every kind tile the sphere, that points are inside of their cells, that ISEA cells have equal areas, and that our ISEA projection matches PROJ's.
+
 # dggridR 4.1.1-4.1.7
 
 * Continuing fix for the Debian/Linux `dyn.load()` segfault (`address (nil), cause 'memory not mapped'`) seen only on the CRAN pretest box (R-devel built with `gcc-16`, libstdc++-16, `-D_FORTIFY_SOURCE=3`).  The R Extensions manual (§5.6) is explicit that using C++ I/O in shared libraries loaded by R is best avoided: "Examples have been seen where merely loading a DLL that contained calls to C++ I/O upset R's own C I/O."  Earlier releases eliminated `#include <Rcpp.h>` from `DgBase.h` (used by ~100 translation units), disabled `RCPP_USE_GLOBAL_ROSTREAM`, and routed `dgcout` / `dgcerr` through `Rprintf` / `REprintf` instead of `Rcpp::Rcout` / `Rcpp::Rcerr`.  That still left file-scope `static Rcpp::Rostream<...> Rcout/Rcerr` objects in every TU that included `<Rcpp.h>` (Rcpp declares them inside `Rcpp/iostream/Rstreambuf.h`).  Their `std::ostream(streambuf*)` constructors run inside the dynamic loader before R has finished initialising the .so, and on this specific toolchain they trip a NULL dereference during libstdc++ locale init.  4.1.7 removes them from the .so entirely:
