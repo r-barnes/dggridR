@@ -43,8 +43,9 @@ DgBoundedRF2D::DgBoundedRF2D (const DgDiscTopoRF<DgIVec2D, DgDVec2D, long double
       report("DgBoundedRF2D::DgBoundedRF2D() invalid bounds", DgBase::Fatal);
    }
 
-   size_ = numI() * numJ();
-   if ((size_ / numI()) != static_cast<unsigned long>(numJ()))
+   // unsigned, since overflow must be detected here and not be undefined
+   size_ = static_cast<unsigned long long int>(numI()) * numJ();
+   if ((size_ / numI()) != static_cast<unsigned long long int>(numJ()))
    {
 /*
        report("DgBoundedRF2D::DgBoundedRF2D() invalid size setting due to "

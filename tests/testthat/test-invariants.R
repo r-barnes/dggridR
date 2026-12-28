@@ -100,6 +100,42 @@ test_that("the reported areas and counts agree with the grid itself", {
   })
 })
 
+test_that("converting coordinates directly or via another system is the same", {
+  set.seed(6)
+  p       <- random_points(200)
+  convert <- function(dggs, from, to, x) {
+    do.call(paste0("dg", from, "_to_", to), c(list(dggs), unname(as.list(x))))
+  }
+  position <- function(dggs, system, x) {
+    geo <- convert(dggs, system, "GEO", x)
+    to_xyz(geo$lon_deg, geo$lat_deg)
+  }
+  systems <- c("GEO", "PROJTRI", "Q2DD", "Q2DI", "SEQNUM")
+
+  for_each_grid(3, function(dggs, label) {
+    for (from in systems) {
+      x        <- convert(dggs, "GEO", from, p)
+      # Of the point, or of its cell's center if that's all `from` represents
+      expected <- position(dggs, from, x)
+      cells    <- dgGEO_to_SEQNUM(dggs, p$lon, p$lat)$seqnum
+      for (to in systems) {
+        y <- convert(dggs, from, to, x)
+        # Compare positions, since a center on the edge between two faces of the
+        # icosahedron may be described relative to either
+        if (to %in% c("Q2DI", "SEQNUM"))
+          expect_equal(convert(dggs, to, "SEQNUM", y)$seqnum, cells, label = paste(label, from, "to", to))
+        else
+          expect_lt(max(angle_between(position(dggs, to, y), expected)), 1e-6, label = paste(label, from, "to", to))
+      }
+    }
+
+    plane <- as.data.frame(dgGEO_to_PLANE(dggs, p$lon, p$lat))
+    for (via in c("PROJTRI", "Q2DD"))
+      expect_equal(as.data.frame(convert(dggs, via, "PLANE", convert(dggs, "GEO", via, p))), plane,
+                   tolerance = 1e-9, label = paste(label, "GEO to PLANE via", via))
+  })
+})
+
 test_that("neighbours are exactly the cells which share an edge", {
   for_each_grid(0:3, function(dggs, label) {
     if (dggs$topology == "TRIANGLE") return()

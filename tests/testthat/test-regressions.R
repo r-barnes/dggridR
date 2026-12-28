@@ -15,6 +15,15 @@ test_that("diamond grids put points in the right cell", {
   )
 })
 
+test_that("PLANE coordinates are on the unfolded icosahedron", {
+  # Out of bounds reads in DGGRID made them NaN, infinite, or arbitrary
+  set.seed(1)
+  p     <- random_points(2000)
+  plane <- dgGEO_to_PLANE(dgconstruct(res = 5), p$lon, p$lat)
+  expect_true(all(plane$px >= 0 & plane$px <= 5.5))
+  expect_true(all(plane$py >= 0 & plane$py <= 3 * sqrt(3) / 2 + 1e-9))
+})
+
 test_that("missing coordinates give missing cells", {
   # These used to give a cell ID of 1.5e19
   dggs  <- dgconstruct(res = 5)

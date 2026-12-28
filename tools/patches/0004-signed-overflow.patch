@@ -1,0 +1,31 @@
+Detect grids with too many cells without relying on signed overflow, which is
+undefined behavior.
+
+--- a/lib/DgBoundedIDGG.cpp
++++ b/lib/DgBoundedIDGG.cpp
+@@ -52,9 +52,9 @@ DgBoundedIDGG::DgBoundedIDGG (const DgIDGGBase& IDGGin)
+       setLastAdd(DgQ2DICoord(10, DgIVec2D(idgg().maxI(), idgg().maxJ())));
+ 
+       if (idgg().gridTopo() == dgg::topo::Triangle)
+-         offsetPerQuad_ = idgg().mag() * (idgg().maxJ() + 1);
++         offsetPerQuad_ = static_cast<unsigned long long int>(idgg().mag()) * (idgg().maxJ() + 1);
+       else
+-         offsetPerQuad_ = idgg().mag() * idgg().mag();
++         offsetPerQuad_ = static_cast<unsigned long long int>(idgg().mag()) * idgg().mag();
+    }
+ 
+    // create the surrogate boundedRF2D
+--- a/lib/DgBoundedRF2D.cpp
++++ b/lib/DgBoundedRF2D.cpp
+@@ -43,8 +43,9 @@ DgBoundedRF2D::DgBoundedRF2D (const DgDiscTopoRF<DgIVec2D, DgDVec2D, long double
+       report("DgBoundedRF2D::DgBoundedRF2D() invalid bounds", DgBase::Fatal);
+    }
+ 
+-   size_ = numI() * numJ();
+-   if ((size_ / numI()) != static_cast<unsigned long>(numJ()))
++   // unsigned, since overflow must be detected here and not be undefined
++   size_ = static_cast<unsigned long long int>(numI()) * numJ();
++   if ((size_ / numI()) != static_cast<unsigned long long int>(numJ()))
+    {
+ /*
+        report("DgBoundedRF2D::DgBoundedRF2D() invalid size setting due to "

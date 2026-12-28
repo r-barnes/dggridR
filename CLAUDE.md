@@ -37,7 +37,7 @@ git submodule update --init && tools/update-dggrid.sh
 
 **Bridge** (`src/dggrid_bridge.cpp`) — The only C++ which knows about both Rcpp and DGGRID. All input is validated here, because DGGRID mostly doesn't. `src/r_console.cpp` sends DGGRID's messages to the R console.
 
-**DGGRID Engine** (`src/DGGRID/`, `src/Makevars`) — Vendored C++ library, **entirely generated** by `tools/update-dggrid.sh` from `submodules/DGGRID`. Never edit by hand. `tools/dggrid-sources.txt` lists the files used and `tools/patches/` holds our only modifications.
+**DGGRID Engine** (`src/DGGRID/`, `src/Makevars`) — Vendored C++ library, **entirely generated** by `tools/update-dggrid.sh` from `submodules/DGGRID`. Never edit by hand. `tools/dggrid-sources.txt` lists the files used and `tools/patches/` holds our only modifications, which have also been committed to a branch of r-barnes/DGGRID to send upstream.
 
 ## Coordinate Systems
 

@@ -52,9 +52,9 @@ DgBoundedIDGG::DgBoundedIDGG (const DgIDGGBase& IDGGin)
       setLastAdd(DgQ2DICoord(10, DgIVec2D(idgg().maxI(), idgg().maxJ())));
 
       if (idgg().gridTopo() == dgg::topo::Triangle)
-         offsetPerQuad_ = idgg().mag() * (idgg().maxJ() + 1);
+         offsetPerQuad_ = static_cast<unsigned long long int>(idgg().mag()) * (idgg().maxJ() + 1);
       else
-         offsetPerQuad_ = idgg().mag() * idgg().mag();
+         offsetPerQuad_ = static_cast<unsigned long long int>(idgg().mag()) * idgg().mag();
    }
 
    // create the surrogate boundedRF2D

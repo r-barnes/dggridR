@@ -765,7 +765,7 @@ DgProjTriToVertex2DD::convertTypedAddress (const DgProjTriCoord& addIn) const
 {
    const DgVertTriVals& triVals = DgVertex2DDRF::triTable(addIn.triNum());
 
-   DgVertex2DDCoord newCoord(true, triVals.quadNum(), addIn.triNum());
+   DgVertex2DDCoord newCoord(true, triVals.quadNum(), triVals.subTri());
 
    DgDVec2D tmpCoord(addIn.coord());
    tmpCoord.rotate(triVals.rot60() * 60.0L);

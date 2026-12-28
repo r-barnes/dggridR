@@ -62,7 +62,7 @@ const long double kMaxAreaPanel = 0.05L;
 // Gauss-Legendre nodes and weights on [0, 1].
 struct GaussRule {
 
-   enum { N = 12 };
+   static constexpr int N = 12;
 
    long double u[N], w[N];
 

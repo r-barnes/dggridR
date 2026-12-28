@@ -3,6 +3,7 @@
 ## Results that change
 
 * **Diamond grids now give the right answers.** All previous versions built them with the wrong neighbourhood metric, which made DGGRID use an unfinished implementation. In version 3.1.1 about 7% of points at resolution 1, falling to 1% at resolution 5, were given an ID that doesn't exist or that of a cell far away. Please redo analyses which used `topology = "DIAMOND"`. Hexagon and triangle grids weren't affected.
+* **`dgGEO_to_PLANE()` now gives the right answers.** About 85% of its results were wrong, some of them NaN or infinite, because of an out of bounds read in DGGRID. Other conversions to PLANE weren't affected.
 * `area`, `spacing`, and `cls` given with `metric = FALSE` now choose the right resolution. Square miles were converted to square kilometers using the factor for miles, so asking for 1000 mi² cells gave 333 mi² ones.
 * `dgshptogrid()` returns the cells which intersect the features, as documented, rather than those intersecting their bounding box. It also transforms features to longitude/latitude if they have another CRS.
 * `dgrectgrid()` and `dgshptogrid()` choose a suitable `cellsize` by default, so no longer miss cells of fine grids (#61, #77). They warn if you give one that's too coarse.
@@ -20,7 +21,7 @@
 
 ## Other changes
 
-* DGGRID has been updated from 9.0b to 9.41. It's now an unmodified copy of a release from <https://github.com/sahrk/DGGRID>, apart from two small patches which send its messages to the R console.
+* DGGRID has been updated from 9.0b to 9.41. It's now an unmodified copy of a release from <https://github.com/sahrk/DGGRID>, apart from a few small fixes in `tools/patches`.
 * This fixes the crash on loading the package that kept 4.1 off CRAN. The cause was in DGGRID: a global in `DgHierNdx.cpp` was initialised by copying globals from other files, which might not have been initialised yet. It crashes with GCC 16 without any involvement by R, Rcpp, or C++ I/O, so the workarounds for those have been removed.
 * `dgconstruct()` returns an object with class `dggs`, which has a `print()` method. It can still be used as a list.
 * The C++ interface to DGGRID has been rewritten, and the wk dependency removed.
