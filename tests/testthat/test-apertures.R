@@ -24,11 +24,11 @@ test_that("dgverify rejects unsupported aperture values", {
 
 # ── MIXED43 ───────────────────────────────────────────────────────────────────
 
-test_that("MIXED43 grid constructs with isMixed43=TRUE in dggs", {
+test_that("MIXED43 grid constructs and remembers its apertures", {
   dggs <- dgconstruct(aperture_type = "MIXED43", num_aperture_4_res = 2,
                       res = 5, show_info = FALSE)
-  expect_true(isTRUE(dggs[["isMixed43"]]))
-  expect_equal(dggs[["numAp4"]], 2L)
+  expect_equal(dggs[["aperture_type"]], "MIXED43")
+  expect_equal(dggs[["num_aperture_4_res"]], 2L)
 })
 
 test_that("MIXED43 grid materializes as sf", {

@@ -6,7 +6,7 @@ test_that("dgconstruct returns a named list with expected slots", {
   dggs <- dgconstruct(res = 5, show_info = FALSE)
   expect_type(dggs, "list")
   expect_true(all(c("pole_lon_deg", "pole_lat_deg", "azimuth_deg", "aperture",
-                    "aperture_type", "num_aperture_4_res", "isMixed43", "numAp4",
+                    "aperture_type", "num_aperture_4_res", "aperture_type", "num_aperture_4_res",
                     "res", "topology", "projection", "precision") %in% names(dggs)))
 })
 
