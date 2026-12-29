@@ -100,7 +100,8 @@
 #' @useDynLib dggridR, .registration = TRUE
 #' @importFrom Rcpp evalCpp
 #' @importFrom collapse GRP fmean fsum
-#' @importFrom sf st_bbox st_crs st_geometry st_intersects st_is_empty
-#' @importFrom sf st_make_valid st_read st_set_crs st_sf st_sfc st_transform
-#' @importFrom sf write_sf
+#' @importFrom sf st_bbox st_coordinates st_crs st_geometry st_intersects
+#' @importFrom sf st_is st_is_empty st_make_valid st_read st_set_crs st_sf st_sfc st_transform
+#' @importFrom sf sf_use_s2 write_sf
+#' @importFrom s2 s2_bounds_rect
 NULL

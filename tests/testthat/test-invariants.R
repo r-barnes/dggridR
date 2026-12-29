@@ -60,6 +60,27 @@ test_that("points are put in a cell which is next to them", {
   })
 })
 
+test_that("points are put in a cell which is next to them, however fine the grid", {
+  set.seed(4)
+  p     <- random_points(300)
+  point <- to_xyz(p$lon, p$lat)
+  for (type in grid_types()) {
+    # The finest grid whose cells R can number
+    cells  <- dggetres(make_grid(type, 1))$cells
+    finest <- max(which(cells < 2^53)) - 1
+    for (res in c(6, 10, 15, finest)) {
+      dggs   <- make_grid(type, res)
+      label  <- describe_grid(dggs)
+      cell   <- dgGEO_to_SEQNUM(dggs, p$lon, p$lat)$seqnum
+      center <- dgSEQNUM_to_GEO(dggs, cell)
+      width  <- sqrt(4 * pi / dgmaxcell(dggs))
+      dist   <- angle_between(point, to_xyz(center$lon_deg, center$lat_deg))
+      expect_lt(max(dist), 1.5 * width, label = label)
+      expect_identical(dgGEO_to_SEQNUM(dggs, center$lon_deg, center$lat_deg)$seqnum, cell, label = label)
+    }
+  }
+})
+
 test_that("the corners of cells are put in a cell which touches them", {
   # Rounding is most likely to go wrong here
   for_each_grid(2:3, function(dggs, label) {

@@ -150,13 +150,13 @@ dg_closest_res <- function(dggs, col, val, round = 'nearest', show_info = TRUE, 
     stop('No resolution has cells ', if (round == 'up') 'larger' else 'smaller', ' than ', val, call. = FALSE)
 
   if (show_info)
-    cat(
+    # paste0() so that numbers are given in full, whatever options('digits') is
+    cat(paste0(
       'Resolution: ', stats$res[idx],
       ', Area (', units[1], '): ', stats$area_km[idx],
       ', Spacing (', units[2], '): ', stats$spacing_km[idx],
-      ', CLS (', units[3], '): ', stats$cls_km[idx], '\n',
-      sep = ''
-    )
+      ', CLS (', units[3], '): ', stats$cls_km[idx], '\n'
+    ))
 
   stats$res[idx]
 }

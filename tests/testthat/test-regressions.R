@@ -24,6 +24,15 @@ test_that("PLANE coordinates are on the unfolded icosahedron", {
   expect_true(all(plane$py >= 0 & plane$py <= 3 * sqrt(3) / 2 + 1e-9))
 })
 
+test_that("PLANE coordinates don't depend on what they're converted from", {
+  dggs   <- dgconstruct(res = 3)
+  cells  <- seq_len(dgmaxcell(dggs))
+  q2di   <- dgSEQNUM_to_Q2DI(dggs, cells)
+  q2dd   <- dgSEQNUM_to_Q2DD(dggs, cells)
+  expect_equal(dgSEQNUM_to_PLANE(dggs, cells), dgQ2DI_to_PLANE(dggs, q2di$quad, q2di$i, q2di$j))
+  expect_equal(dgSEQNUM_to_PLANE(dggs, cells), dgQ2DD_to_PLANE(dggs, q2dd$quad, q2dd$qx, q2dd$qy))
+})
+
 test_that("missing coordinates give missing cells", {
   # These used to give a cell ID of 1.5e19
   dggs  <- dgconstruct(res = 5)
@@ -41,6 +50,8 @@ test_that("invalid input is an error", {
   expect_error(dgGEO_to_SEQNUM(dggs, c(1, 2, 3), 1), "same length")
   # Swapped latitude and longitude went unnoticed
   expect_error(dgGEO_to_SEQNUM(dggs, 45, 140), "swapped")
+  expect_error(dgGEO_to_SEQNUM(dggs, 0, 90.001), "Latitudes")
+  expect_error(dgGEO_to_SEQNUM(dggs, 0, -90.001), "Latitudes")
   # Gave NaN, or cells which don't exist
   expect_error(dgSEQNUM_to_GEO(dggs, 0), "Cell IDs")
   expect_error(dgSEQNUM_to_GEO(dggs, dgmaxcell(dggs) + 1), "Cell IDs")
@@ -127,4 +138,72 @@ test_that("dgshptogrid understands other coordinate systems", {
   region <- box(10, 50, 12, 51)
   expect_setequal(dgshptogrid(dggs, sf::st_transform(region, 3857))$seqnum,
                   dgshptogrid(dggs, region)$seqnum)
+})
+
+test_that("requests which can't be met are errors, not wrong answers", {
+  dggs <- dgconstruct(res = 3)
+  expect_error(dgconstruct(res = 3, orient = "SIDEWAYS"), "orient")
+  expect_error(dgcellstogrid(dggs, 1, densify = -1), "densify")
+  expect_error(dgrectgrid(dggs, minlat = 10, minlon = 0, maxlat = 0, maxlon = 10), "minlat")
+  expect_error(dgchildren(dgconstruct(res = 30), 1), "finest resolution")
+  # The bridge doesn't rely on the R code to check these
+  expect_error(cpp_convert(dggs, "GEO", "NOWHERE", list(0, 0)), "Unrecognised coordinate system")
+  expect_error(cpp_convert(dggs, "PLANE", "GEO", list(0, 0)), "cannot be converted")
+  expect_error(cpp_convert(dggs, "GEO", "SEQNUM", list(0)), "2 components")
+  expect_error(cpp_relatives(dggs, 1, "cousin"), "Unrecognised relation")
+  dggs$topology <- "PENTAGON"
+  expect_error(cpp_convert(dggs, "GEO", "SEQNUM", list(0, 0)), "Unrecognised dggs topology")
+})
+
+test_that("empty features are ignored", {
+  dggs   <- dgconstruct(res = 9)
+  region <- box(10, 50, 12, 51)
+  empty  <- sf::st_sfc(sf::st_polygon(), crs = 4326)
+  expect_setequal(dgshptogrid(dggs, c(region, empty))$seqnum, dgshptogrid(dggs, region)$seqnum)
+})
+
+test_that("asking for no cells gives none, not the whole Earth", {
+  dggs  <- dgconstruct(res = 2)
+  empty <- sf::st_sfc(sf::st_polygon(), crs = 4326)
+  expect_equal(nrow(dgcellstogrid(dggs, NULL)), 0)
+  expect_equal(nrow(dgcellstogrid(dggs, numeric())), 0)
+  expect_equal(nrow(dgshptogrid(dggs, empty)), 0)
+  expect_equal(nrow(dgpoints_to_cells(dggs, NA_real_, NA_real_, return_count = TRUE)), 0)
+})
+
+test_that("dgshptogrid finds the cells of many features at once", {
+  set.seed(5)
+  p       <- random_points(300)
+  points  <- sf::st_as_sf(p, coords = c("lon", "lat"), crs = 4326)
+  squares <- do.call(c, lapply(1:20, function(i) {
+    x <- runif(1, -150, 150)
+    y <- runif(1, -70, 70)
+    box(x, y, x + runif(1, 0.1, 8), y + runif(1, 0.1, 8))
+  }))
+  for (type in grid_types()) {
+    dggs <- make_grid(type, 3)
+    # Points are in the cells that they'd be binned into
+    expect_setequal(dgshptogrid(dggs, points)$seqnum, dgGEO_to_SEQNUM(dggs, p$lon, p$lat)$seqnum)
+
+    earth <- dgearthgrid(dggs)
+    expect_setequal(dgshptogrid(dggs, squares)$seqnum,
+                    earth$seqnum[lengths(sf::st_intersects(earth, squares)) > 0])
+  }
+})
+
+test_that("dgshptogrid understands that features are on a sphere", {
+  # These used to be looked for between the longitudes and latitudes of their vertices
+  ring     <- function(...) sf::st_sfc(sf::st_polygon(list(rbind(...))), crs = 4326)
+  features <- list(
+    wide     = ring(c(-40, 50), c(40, 50), c(40, 55), c(-40, 55), c(-40, 50)),
+    dateline = ring(c(170, 10), c(-170, 10), c(-170, 20), c(170, 20), c(170, 10)),
+    pole     = ring(c(0, 75), c(90, 75), c(180, 75), c(-90, 75), c(0, 75)),
+    line     = sf::st_sfc(sf::st_linestring(rbind(c(-40, 50), c(40, 50))), crs = 4326)
+  )
+  dggs  <- dgconstruct(res = 7)
+  earth <- dgearthgrid(dggs)
+  for (name in names(features)) {
+    expected <- earth$seqnum[lengths(sf::st_intersects(earth, features[[name]])) > 0]
+    expect_setequal(dgshptogrid(dggs, features[[name]])$seqnum, expected)
+  }
 })

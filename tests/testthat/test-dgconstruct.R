@@ -208,3 +208,50 @@ test_that("dginfo prints output without error", {
   dggs <- dgconstruct(res = 3, show_info = FALSE)
   expect_output(dginfo(dggs))
 })
+
+test_that("dg_closest_res reports what it chose, in the units asked for", {
+  dggs  <- dgconstruct(res = 1)
+  stats <- dggetres(dggs)
+  chosen <- function(metric) {
+    text <- capture.output(res <- dg_closest_res(dggs, "area_km", 1000, metric = metric))
+    expect_match(text, paste0("Resolution: ", res, ","), fixed = TRUE)
+    area <- as.numeric(sub(".*Area \\([a-z]+\\^2\\): ([0-9.e+]+),.*", "\\1", text))
+    list(res = res, area = area, text = text)
+  }
+  km <- chosen(TRUE)
+  mi <- chosen(FALSE)
+  expect_match(km$text, "Area (km^2)", fixed = TRUE)
+  expect_match(mi$text, "Area (mi^2)", fixed = TRUE)
+  expect_equal(km$area, stats$area_km[km$res + 1], tolerance = 1e-13)
+  expect_equal(mi$area, stats$area_km[mi$res + 1] / 1.609344^2, tolerance = 1e-5)
+})
+
+test_that("dg_closest_res chooses the resolution nearest to a size, on the side asked for", {
+  dggs  <- dgconstruct(res = 1)
+  stats <- dggetres(dggs)
+  for (col in c("area_km", "spacing_km", "cls_km")) {
+    for (metric in c(TRUE, FALSE)) {
+      sizes <- stats[[col]]
+      if (!metric) sizes <- sizes / 1.609344^(if (col == "area_km") 2 else 1)
+      closest <- function(size, round)
+        dg_closest_res(dggs, col, size, round = round, show_info = FALSE, metric = metric)
+      # Sizes between those of resolutions 7 and 8, whose places in the table are 8 and 9
+      for (weight in c(0.1, 0.9)) {
+        size <- weight * sizes[8] + (1 - weight) * sizes[9]
+        expect_equal(closest(size, "up"), 7)
+        expect_equal(closest(size, "down"), 8)
+        expect_equal(closest(size, "nearest"), if (weight > 0.5) 7 else 8)
+      }
+    }
+  }
+})
+
+test_that("RANDOM orientations are uniform over the sphere", {
+  set.seed(6)
+  grids <- lapply(1:2000, function(i) dgconstruct(res = 1, orient = "RANDOM"))
+  value <- function(name) vapply(grids, function(g) g[[name]], 0)
+  # Equal areas of a sphere have equal ranges of height, not of latitude
+  expect_gt(ks.test(sin(value("pole_lat_deg") * pi / 180), "punif", -1, 1)$p.value, 0.001)
+  expect_gt(ks.test(value("pole_lon_deg"), "punif", -180, 180)$p.value, 0.001)
+  expect_gt(ks.test(value("azimuth_deg"), "punif", 0, 360)$p.value, 0.001)
+})

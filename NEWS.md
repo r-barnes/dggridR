@@ -8,6 +8,7 @@
 * `area`, `spacing`, and `cls` given with `metric = FALSE` now choose the right resolution. Square miles were converted to square kilometers using the factor for miles, so asking for 1000 mi² cells gave 333 mi² ones.
 * `spacing` now chooses the right resolution for triangle and mixed aperture grids. DGGRID's spacings were too large, by 1.7 times for triangles and up to 1.9 times for mixed apertures.
 * `dgshptogrid()` returns the cells which intersect the features, as documented, rather than those intersecting their bounding box. It also transforms features to longitude/latitude if they have another CRS.
+* `dgshptogrid()` no longer misses cells near the long edges of features, which bulge towards the poles, or for features which cross the antimeridian or contain a pole.
 * `dgrectgrid()` and `dgshptogrid()` choose a suitable `cellsize` by default, so no longer miss cells of fine grids (#61, #77). They warn if you give one that's too coarse.
 * `dgrectgrid()` takes `minlon > maxlon` to mean that the rectangle crosses the antimeridian.
 * `dgparent()` returns the cell containing the center of each cell. It could return one which only touched it at a corner.

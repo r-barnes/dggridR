@@ -8,27 +8,52 @@ dg_cell_width <- function(dggs) {
   sqrt(dggetres(dggs)$area_km[dggs[['res']] + 1]) / KM_PER_DEGREE
 }
 
-# IDs of the cells containing the points of a lattice over a longitude/latitude box
-dg_sample_box <- function(dggs, xmin, ymin, xmax, ymax, cellsize) {
-  lats <- seq(ymin, ymax, length.out = ceiling((ymax - ymin) / cellsize) + 1)
+# IDs of the cells containing the points of lattices over longitude/latitude
+# boxes. The bounds are vectors, with an element for each box. Looking up all of
+# the points together matters: preparing a grid takes longer than using it.
+dg_sample_boxes <- function(dggs, xmin, ymin, xmax, ymax, cellsize) {
+  # A row of points, along a parallel, is described by its box and latitude
+  n_lats <- ceiling((ymax - ymin) / cellsize) + 1
+  box    <- rep(seq_along(n_lats), n_lats)
+  step   <- (ymax - ymin) / pmax(n_lats - 1, 1)
+  lat    <- pmin(ymin[box] + (sequence(n_lats) - 1) * step[box], ymax[box])
   # Meridians converge, so fewer points are needed towards the poles
-  n_lons <- ceiling((xmax - xmin) * cos(lats * pi / 180) / cellsize) + 1
+  width  <- (xmax - xmin)[box]
+  n_lons <- ceiling(width * cos(lat * pi / 180) / cellsize) + 1
 
-  chunks <- split(seq_along(lats), cumsum(n_lons) %/% SAMPLE_CHUNK)
+  chunks <- split(seq_along(lat), cumsum(n_lons) %/% SAMPLE_CHUNK)
   cells <- lapply(chunks, function(rows) {
-    lon <- unlist(lapply(n_lons[rows], function(n) seq(xmin, xmax, length.out = n)))
-    unique(dgGEO_to_SEQNUM(dggs, lon, rep(lats[rows], n_lons[rows]))$seqnum)
+    row  <- rep(rows, n_lons[rows])
+    lon  <- xmin[box[row]] + (sequence(n_lons[rows]) - 1) * (width / pmax(n_lons - 1, 1))[row]
+    unique(dgGEO_to_SEQNUM(dggs, lon, lat[row])$seqnum)
   })
   unique(unlist(cells, use.names = FALSE))
 }
 
-# IDs of the cells which intersect a longitude/latitude box.
+# The longitude/latitude box around each feature
+dg_bounds <- function(region) {
+  if (!sf_use_s2()) {
+    box <- vapply(region, function(feature) as.numeric(st_bbox(feature)), numeric(4))
+    return(list(xmin = box[1, ], ymin = box[2, ], xmax = box[3, ], ymax = box[4, ]))
+  }
+  # st_bbox() is only about the vertices. But edges are arcs of great circles,
+  # which go further towards the poles than their ends do, and features may
+  # contain a pole or cross the antimeridian.
+  box     <- s2_bounds_rect(region)
+  crosses <- box$lng_lo > box$lng_hi
+  list(xmin = box$lng_lo, ymin = box$lat_lo, xmax = box$lng_hi + 360 * crosses, ymax = box$lat_hi)
+}
+
+# IDs of cells which include all of those that intersect longitude/latitude boxes.
 #
 # A cell is certain to contain a lattice point if the lattice is finer than its
 # inscribed circle. For the narrowest cells (triangles, at DGGRID's worst
 # distortion) the inscribed radius is about 0.35 * sqrt(area), so a spacing under
 # 0.49 * sqrt(area) will do.
-dg_cells_in_box <- function(dggs, xmin, ymin, xmax, ymax, cellsize = NULL) {
+#
+# That may miss cells which are mostly outside of a box. So `nearby` has those in
+# a frame around it, broader than any cell, which may or may not intersect it.
+dg_cells_in_boxes <- function(dggs, xmin, ymin, xmax, ymax, cellsize = NULL) {
   width <- dg_cell_width(dggs)
   if (!is.null(cellsize)) {
     if (cellsize > 0.5 * width)
@@ -37,33 +62,28 @@ dg_cells_in_box <- function(dggs, xmin, ymin, xmax, ymax, cellsize = NULL) {
         'Omit it to have a suitable value chosen.',
         call. = FALSE
       )
-    return(dg_sample_box(dggs, xmin, ymin, xmax, ymax, cellsize))
+    return(list(inside = dg_sample_boxes(dggs, xmin, ymin, xmax, ymax, cellsize), nearby = numeric()))
   }
 
   cellsize <- 0.3 * width
-  cells <- dg_sample_box(dggs, xmin, ymin, xmax, ymax, cellsize)
+  pad      <- 2 * width
+  bottom   <- pmax(ymin - pad, -90)
+  top      <- pmin(ymax + pad, 90)
+  shrink   <- cos(pmax(abs(bottom), abs(top)) * pi / 180)
+  pad_x    <- pmin(pad / pmax(shrink, 1e-9), pmax(0, (360 - (xmax - xmin)) / 2))
+  left     <- xmin - pad_x
+  right    <- xmax + pad_x
 
-  # That may miss cells which are mostly outside of the box. So look in a frame
-  # around it, broader than any cell, for those with a vertex inside the box.
-  pad    <- 2 * width
-  bottom <- max(ymin - pad, -90)
-  top    <- min(ymax + pad, 90)
-  shrink <- cos(max(abs(c(bottom, top))) * pi / 180)
-  pad_x  <- min(pad / max(shrink, 1e-9), max(0, (360 - (xmax - xmin)) / 2))
-  left   <- xmin - pad_x
-  right  <- xmax + pad_x
-  frame  <- c(
-    dg_sample_box(dggs, left, bottom, right, ymin, cellsize),
-    dg_sample_box(dggs, left, ymax, right, top, cellsize),
-    dg_sample_box(dggs, left, ymin, xmin, ymax, cellsize),
-    dg_sample_box(dggs, xmax, ymin, right, ymax, cellsize)
+  inside <- dg_sample_boxes(dggs, xmin, ymin, xmax, ymax, cellsize)
+  frame  <- dg_sample_boxes(
+    dggs,
+    xmin = c(left,   left,  left, xmax),
+    ymin = c(bottom, ymax,  ymin, ymin),
+    xmax = c(right,  right, xmin, right),
+    ymax = c(ymin,   top,   ymax, ymax),
+    cellsize
   )
-  frame <- setdiff(frame, cells)
-  if (length(frame) == 0) return(cells)
-
-  v <- cpp_boundaries_long(dggs, frame, 0L)
-  inside <- v$y >= ymin & v$y <= ymax & (v$x - xmin) %% 360 <= xmax - xmin
-  union(cells, v$seqnum[inside])
+  list(inside = inside, nearby = setdiff(frame, inside))
 }
 
 
@@ -115,7 +135,12 @@ dgrectgrid <- function(dggs, minlat = -1, minlon = -1, maxlat = -1, maxlon = -1,
   if (minlat > maxlat) stop('minlat must not be greater than maxlat')
   if (minlon > maxlon) maxlon <- maxlon + 360
 
-  dgcellstogrid(dggs, dg_cells_in_box(dggs, minlon, minlat, maxlon, maxlat, cellsize), ...)
+  cells <- dg_cells_in_boxes(dggs, minlon, minlat, maxlon, maxlat, cellsize)
+  v     <- cpp_boundaries_long(dggs, cells$nearby, 0L)
+  # Those nearby cells which intersect the rectangle have a vertex inside of it
+  inside <- v$y >= minlat & v$y <= maxlat & (v$x - minlon) %% 360 <= maxlon - minlon
+
+  dgcellstogrid(dggs, union(cells$inside, v$seqnum[inside]), ...)
 }
 
 
@@ -169,14 +194,23 @@ dgshptogrid <- function(dggs, shpfname, cellsize = NULL, ...) {
   region <- if (is.na(st_crs(region))) st_set_crs(region, 4326) else st_transform(region, 4326)
   region <- st_make_valid(region)
 
-  # Do each feature separately: together their bounding box may be mostly empty
-  cells <- lapply(seq_along(region), function(i) {
-    if (st_is_empty(region[i])) return(NULL)
-    box        <- st_bbox(region[i])
-    candidates <- dg_cells_in_box(dggs, box[['xmin']], box[['ymin']], box[['xmax']], box[['ymax']], cellsize)
-    boundaries <- dgcellstogrid(dggs, candidates)
-    boundaries$seqnum[lengths(st_intersects(boundaries, region[i])) > 0]
-  })
+  region <- region[!st_is_empty(region)]
 
-  dgcellstogrid(dggs, unlist(cells), ...)
+  cells    <- numeric()
+  is_point <- st_is(region, c('POINT', 'MULTIPOINT'))
+  if (any(is_point)) {
+    points <- st_coordinates(region[is_point])
+    cells  <- dgGEO_to_SEQNUM(dggs, points[, 'X'], points[, 'Y'])$seqnum
+  }
+
+  region <- region[!is_point]
+  if (length(region) > 0) {
+    # A box for each feature, since a box around all of them may be mostly empty
+    box        <- dg_bounds(region)
+    candidates <- dg_cells_in_boxes(dggs, box$xmin, box$ymin, box$xmax, box$ymax, cellsize)
+    boundaries <- dgcellstogrid(dggs, c(candidates$inside, candidates$nearby))
+    cells      <- c(cells, boundaries$seqnum[lengths(st_intersects(boundaries, region)) > 0])
+  }
+
+  dgcellstogrid(dggs, cells, ...)
 }

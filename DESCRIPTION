@@ -22,7 +22,7 @@ Encoding: UTF-8
 Language: en-US
 NeedsCompilation: yes
 Depends: R (>= 4.1.0)
-Imports: Rcpp (>= 1.0.0), collapse (>= 1.8.0), sf (>= 1.0)
+Imports: Rcpp (>= 1.0.0), collapse (>= 1.8.0), sf (>= 1.0), s2
 LinkingTo: Rcpp
 Suggests: R.rsp, testthat (>= 3.0.0), ggplot2, maps, dplyr
 Config/testthat/edition: 3

@@ -91,6 +91,7 @@ dgearthgrid <- function(dggs, savegrid = NA, return_sf = TRUE, densify = 0L) {
 #' @export
 dgcellstogrid <- function(dggs, cells, savegrid = NA, return_sf = TRUE, densify = 0L) {
   dgverify(dggs)
+  if (is.null(cells)) cells <- numeric()  # Or we'd get every cell
   dg_boundaries(dggs, sort(unique(cells), na.last = TRUE), savegrid, return_sf, densify)
 }
 
