@@ -131,9 +131,7 @@ how to update it.
 
 **Richard Barnes** built the original R package and hand-written Rcpp bridge, including:
 
-* Replacement of gpclib with clipper, making DGGRID fully FLOSS
 * Restructuring of makefiles and include paths to enable compilation in R
-* Direct inclusion of the shapelib library
 * Addition of the SEQTOPOLY option under the GENERATE_GRID faculty
 * Fixes for GCC 6, ISO C conformance, and -Wall/-pedantic warnings
 
