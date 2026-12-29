@@ -207,3 +207,12 @@ test_that("dgshptogrid understands that features are on a sphere", {
     expect_setequal(dgshptogrid(dggs, features[[name]])$seqnum, expected)
   }
 })
+
+test_that("dgshptogrid works on flat maps, when sf isn't using s2", {
+  old <- suppressMessages(sf::sf_use_s2(FALSE))
+  on.exit(suppressMessages(sf::sf_use_s2(old)))
+  region   <- c(box(-40, 50, 40, 55), box(100, -20, 103, -10))
+  dggs     <- dgconstruct(res = 7)
+  expected <- c(dgrectgrid(dggs, 50, -40, 55, 40)$seqnum, dgrectgrid(dggs, -20, 100, -10, 103)$seqnum)
+  expect_setequal(suppressMessages(dgshptogrid(dggs, region))$seqnum, expected)
+})
