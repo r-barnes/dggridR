@@ -92,7 +92,7 @@ class DgIDGGSBase : public DgDiscTopoRFS<DgQ2DICoord, DgGeoCoord, long double> {
       // totalArea / (nCells - 2). Diamond and triangle cells are
       // totalArea / nCells. res must already be built.
       long double equalAreaCellAreaKM (int res) const
-         { return equalAreaCellAreaKM(idggBase(res).gridStats().nCells()); }
+         { return idggBase(res).gridStats().cellAreaKM(); }
 
       long double equalAreaCellAreaKM (unsigned long long int nCells) const;
 /*

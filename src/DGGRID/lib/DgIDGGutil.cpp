@@ -451,6 +451,12 @@ dgcout << " ---> C. " << coord << std::endl;
         if (underJ) coord.setJ(0);
         else if (overJ) coord.setJ(maxJ);
 
+    } else if (numOver && IDGG().gridTopo() == Diamond) {
+        // As for triangles: every cell lies wholly inside one quad, and the
+        // hexagon lattice below is offset from this one by half a cell.
+        coord.setI(std::max(0LL, std::min(maxI, coord.i())));
+        coord.setJ(std::max(0LL, std::min(maxJ, coord.j())));
+
     } else if (numOver) {
         //if (overI || overJ) {
         const DgQuadEdgeCells& ec = IDGG().edgeTable(quadNum);
@@ -500,13 +506,9 @@ dgcout << " ---> C. " << coord << std::endl;
                 coord.setI(coord.i() - topEdgeI);
             } else { // TypeI
                 if (coord.j() == 0) {
-                    // the icosahedron vertex; only hexagon grids have a
-                    // lone vertex cell there (quad 0/11)
-                    if (IDGG().gridTopo() == Hexagon) {
-                        quadNum = ec.loneVert();
-                        coord = DgIVec2D(0, 0);
-                    } else
-                        coord = DgIVec2D(maxI, 0);
+                    // the icosahedron vertex
+                    quadNum = ec.loneVert();
+                    coord = DgIVec2D(0, 0);
                 } else {
                     quadNum = ec.rightQuad();
                     long long int iOverage = coord.i() - topEdgeI;
@@ -519,13 +521,9 @@ dgcout << " ---> C. " << coord << std::endl;
 #endif
             if (ec.isType0()) {
                 if (coord.i() == 0) {
-                    // the icosahedron vertex; only hexagon grids have a
-                    // lone vertex cell there (quad 0/11)
-                    if (IDGG().gridTopo() == Hexagon) {
-                        quadNum = ec.loneVert();
-                        coord = DgIVec2D(0, 0);
-                    } else
-                        coord = DgIVec2D(0, maxJ);
+                    // the icosahedron vertex
+                    quadNum = ec.loneVert();
+                    coord = DgIVec2D(0, 0);
                 } else {
                     quadNum = ec.upQuad();
                     long long int jOverage = coord.j() - topEdgeJ;

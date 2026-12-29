@@ -60,6 +60,16 @@ test_that("points are put in a cell which is next to them", {
   })
 })
 
+test_that("the corners of cells are put in a cell which touches them", {
+  # Rounding is most likely to go wrong here
+  for_each_grid(2:3, function(dggs, label) {
+    v       <- cell_vertices(dggs)
+    found   <- dgGEO_to_SEQNUM(dggs, v$x, v$y)$seqnum
+    touches <- paste(found, v$vertex) %in% paste(v$seqnum, v$vertex)
+    expect_equal(sum(!touches), 0, label = label)
+  })
+})
+
 test_that("points are inside the boundary of the cell they are put in", {
   set.seed(2)
   p <- random_points(300)
@@ -97,6 +107,23 @@ test_that("the reported areas and counts agree with the grid itself", {
     pentagons <- if (dggs$topology == "HEXAGON") 12 else 0
     total     <- stats$area_km * (stats$cells - pentagons / 6)
     expect_equal(total, 4 * pi * 6371.007180918475^2, tolerance = 1e-9, label = label)
+  })
+})
+
+test_that("the reported spacing is that between the centers of cells", {
+  for_each_grid(3, function(dggs, label) {
+    centers <- dgSEQNUM_to_GEO(dggs, seq_len(dgmaxcell(dggs)))
+    xyz     <- to_xyz(centers$lon_deg, centers$lat_deg)
+    v       <- cell_vertices(dggs)
+    # Cells sharing an edge share two vertices
+    pairs   <- merge(v[c("seqnum", "vertex")], v[c("seqnum", "vertex")], by = "vertex")
+    pairs   <- pairs[pairs$seqnum.x < pairs$seqnum.y, c("seqnum.x", "seqnum.y")]
+    pairs   <- pairs[duplicated(pairs), ]
+    actual  <- mean(angle_between(xyz[pairs$seqnum.x, ], xyz[pairs$seqnum.y, ])) * 6371.007180918475
+    # DGGRID's is approximate, but should be equally good for every grid
+    ratio   <- dggetres(dggs)$spacing_km[dggs$res + 1] / actual
+    expect_gt(ratio, 0.85, label = label)
+    expect_lt(ratio, 1.10, label = label)
   })
 })
 

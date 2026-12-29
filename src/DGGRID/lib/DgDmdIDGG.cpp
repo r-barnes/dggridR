@@ -119,10 +119,10 @@ DgDmdIDGG::initialize (void)
    if (res() == 0)
       maxD_ = 0;
    else {
-      double factor = parentScaleFac * 2.0L; // aperture 4
+      long double factor = parentScaleFac * 2.0L; // aperture 4
 
       scaleFac_ = factor;
-      maxD_ = factor+0.000001 - 1.0L;
+      maxD_ = llroundl(factor) - 1;
 
       //cout << res() << " " << aperture();
       //cout << " f: " << factor << " maxD: " << maxD_ << std::endl;
@@ -137,7 +137,7 @@ DgDmdIDGG::initialize (void)
    if (res() == 0)
       gridStats_.setNCells(10);
    else
-      gridStats_.setNCells(parentNCells * 4);
+      gridStats_.setNCells(DgGridStats::nChildCells(parentNCells, 4, 0));
 
    createConverters();
 
@@ -146,9 +146,12 @@ DgDmdIDGG::initialize (void)
    gridStats_.setPrecision(precision());
 
    long double tmpLen = geoRF().icosaEdgeKM();
-////// NEEDS UPDATING
-   gridStats_.setCellDistKM(tmpLen / pow(sqrt((long double) aperture()), res()));
+   gridStats_.setCellDistKM(tmpLen / scaleFac());
 
+   if (gridStats_.tooManyCells())
+      gridStats_.setCellAreaKM(geoRF().totalAreaKM() /
+                               (10.0L * scaleFac() * scaleFac()));
+   else
       gridStats_.setCellAreaKM(
                        dggs()->equalAreaCellAreaKM(gridStats_.nCells()));
 

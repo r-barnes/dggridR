@@ -1,0 +1,88 @@
+Give points on the corner or edge of a cell to a cell that touches them.
+Triangles rounded three coordinates that depend on each other independently.
+Diamonds on the edge of a quad were moved as if they were hexagons.
+
+--- a/lib/DgIDGGutil.cpp
++++ b/lib/DgIDGGutil.cpp
+@@ -451,6 +451,12 @@ dgcout << " ---> C. " << coord << std::endl;
+         if (underJ) coord.setJ(0);
+         else if (overJ) coord.setJ(maxJ);
+ 
++    } else if (numOver && IDGG().gridTopo() == Diamond) {
++        // As for triangles: every cell lies wholly inside one quad, and the
++        // hexagon lattice below is offset from this one by half a cell.
++        coord.setI(std::max(0LL, std::min(maxI, coord.i())));
++        coord.setJ(std::max(0LL, std::min(maxJ, coord.j())));
++
+     } else if (numOver) {
+         //if (overI || overJ) {
+         const DgQuadEdgeCells& ec = IDGG().edgeTable(quadNum);
+@@ -500,13 +506,9 @@ dgcout << " ---> C. " << coord << std::endl;
+                 coord.setI(coord.i() - topEdgeI);
+             } else { // TypeI
+                 if (coord.j() == 0) {
+-                    // the icosahedron vertex; only hexagon grids have a
+-                    // lone vertex cell there (quad 0/11)
+-                    if (IDGG().gridTopo() == Hexagon) {
+-                        quadNum = ec.loneVert();
+-                        coord = DgIVec2D(0, 0);
+-                    } else
+-                        coord = DgIVec2D(maxI, 0);
++                    // the icosahedron vertex
++                    quadNum = ec.loneVert();
++                    coord = DgIVec2D(0, 0);
+                 } else {
+                     quadNum = ec.rightQuad();
+                     long long int iOverage = coord.i() - topEdgeI;
+@@ -519,13 +521,9 @@ dgcout << " ---> C. " << coord << std::endl;
+ #endif
+             if (ec.isType0()) {
+                 if (coord.i() == 0) {
+-                    // the icosahedron vertex; only hexagon grids have a
+-                    // lone vertex cell there (quad 0/11)
+-                    if (IDGG().gridTopo() == Hexagon) {
+-                        quadNum = ec.loneVert();
+-                        coord = DgIVec2D(0, 0);
+-                    } else
+-                        coord = DgIVec2D(0, maxJ);
++                    // the icosahedron vertex
++                    quadNum = ec.loneVert();
++                    coord = DgIVec2D(0, 0);
+                 } else {
+                     quadNum = ec.upQuad();
+                     long long int jOverage = coord.j() - topEdgeJ;
+--- a/lib/DgTriGrid2D.cpp
++++ b/lib/DgTriGrid2D.cpp
+@@ -87,23 +87,17 @@ DgTriGrid2D::quantify (const DgDVec2D& point) const
+    DgDVec2D p(point);  // p prime
+    p += DgDVec2D(e() / 2.0L, 0.5L);   // move origin to lower left
+ 
+-   DgDVec2D pp(p.x() + p.y() / M_SQRT3, p.y()); // p long double prime
++   // coordinates along the sides of the rhombus with an up and a down triangle
++   const long double a = (p.x() + p.y() / M_SQRT3) / e();
++   const long double b = p.y() / 1.5L;
+ 
+-   long long int i    = static_cast<long long int>(floor(pp.x() / e()));
+-   long long int jTmp = static_cast<long long int>(floor(2.0/3.0 * pp.y()));
++   const long long int i   = static_cast<long long int>(floorl(a));
++   const long long int row = static_cast<long long int>(floorl(b));
+ 
+-   DgDVec2D ppp(p.x() - p.y() / M_SQRT3, p.y()); // p triple prime
+-   long long int k = static_cast<long long int>(floor(ppp.x() / e()));
+-
+-   long long int j = jTmp * 2;
+-   if (jTmp % 2) // i + j + k should be odd
+-   {
+-      if (!((i + j + k) % 2)) j++;
+-   }
+-   else // i + j + k should be even
+-   {
+-      if ((i + j + k) % 2) j++;
+-   }
++   // Which of the two triangles is decided by the position within the rhombus.
++   // Rounding a third coordinate independently could disagree with i and row
++   // where triangles meet, giving a triangle that does not touch the point.
++   const long long int j = 2 * row + ((a - i) < (b - row) ? 1 : 0);
+ 
+    return DgIVec2D(i, j);
+ 

@@ -592,7 +592,21 @@ class DgGridStats {
       long double            cellAreaKM (void) const { return cellAreaKM_; }
       unsigned int           precision  (void) const { return precision_; }
 
-      void setNCells (long long int nCellsIn) { nCells_ = nCellsIn; }
+      void setNCells (unsigned long long int nCellsIn) { nCells_ = nCellsIn; }
+
+      // The number of cells of a grid with aperture times as many cells as one
+      // with nParent, apart from nExtra cells which every resolution has. A
+      // number that does not fit is given as ULLONG_MAX; see tooManyCells().
+      static unsigned long long int nChildCells (unsigned long long int nParent,
+                                       unsigned int aperture, unsigned int nExtra)
+         { return (nParent == ULLONG_MAX ||
+                   nParent - nExtra > (ULLONG_MAX - 1 - nExtra) / aperture)
+                  ? ULLONG_MAX : (nParent - nExtra) * aperture + nExtra; }
+
+      bool tooManyCells (void) const { return nCells_ == ULLONG_MAX; }
+
+      std::string nCellsStr (void) const
+         { return tooManyCells() ? "> 2^64" : dgg::util::addCommas(nCells_); }
       void setCLS    (long double clsIn)             { cls_ = clsIn; }
       void setCellDistKM (long double cellDistKMin)  { cellDistKM_ = cellDistKMin; }
       void setCellAreaKM (long double cellAreaIn)    { cellAreaKM_ = cellAreaIn; }
@@ -615,7 +629,7 @@ operator<< (std::ostream& stream, const DgGridStats& gs)
   unsigned int prec = gs.precision();
 
   stream << "DGG Statistics (calculated in projection space):\n";
-  stream << " total #cells: " << dgg::util::addCommas(gs.nCells()) << "\n";
+  stream << " total #cells: " << gs.nCellsStr() << "\n";
   stream << " approximate intercell distance: "
          << dgg::util::addCommas(gs.cellDistKM(), prec) << " km\n";
   stream << " average hex cell area: "

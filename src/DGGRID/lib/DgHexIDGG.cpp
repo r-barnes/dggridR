@@ -145,7 +145,7 @@ DgHexIDGG::initialize (void)
       maxD_ = 0;
    else
    {
-      double factor = parentScaleFac;
+      long double factor = parentScaleFac;
       if (aperture() == 3)
          factor *= M_SQRT3;
       else if (aperture() == 4)
@@ -164,7 +164,7 @@ DgHexIDGG::initialize (void)
       if (isClassIII())
          factor *= M_SQRT7;
 
-      maxD_ = factor+0.000001 - 1.0;
+      maxD_ = llroundl(factor) - 1;
 
       //cout << res() << " " << aperture();
       //cout << " f: " << factor << " maxD: " << maxD_ << std::endl;
@@ -179,7 +179,7 @@ DgHexIDGG::initialize (void)
    if (res() == 0)
       gridStats_.setNCells(12);
    else
-      gridStats_.setNCells((parentNCells - 2) * aperture() + 2);
+      gridStats_.setNCells(DgGridStats::nChildCells(parentNCells, aperture(), 2));
 
    createConverters();
 
@@ -189,25 +189,12 @@ DgHexIDGG::initialize (void)
    //gridStats_.setNCells(bndRF().size());
 
    long double tmpLen = geoRF().icosaEdgeKM();
-////// NEEDS UPDATING
-   gridStats_.setCellDistKM(tmpLen / pow(sqrt((long double) aperture()), res()));
-/*
-   else // mixed43
-   {
-      if (res() < numAp4())
-      {
-         tmpLen = tmpLen / pow((long double) 2.0, (long double) res());
-      }
-      else
-      {
-         tmpLen = tmpLen / pow((long double) 2.0, (long double) numAp4());
-         if (res() > numAp4())
-            tmpLen = tmpLen / pow(M_SQRT3, (long double) (res() - numAp4()));
-      }
-      gridStats_.setCellDistKM(tmpLen);
-   }
-*/
+   gridStats_.setCellDistKM(tmpLen / scaleFac());
 
+   if (gridStats_.tooManyCells())
+      gridStats_.setCellAreaKM(geoRF().totalAreaKM() /
+                               (10.0L * scaleFac() * scaleFac()));
+   else
       gridStats_.setCellAreaKM(
                        dggs()->equalAreaCellAreaKM(gridStats_.nCells()));
 

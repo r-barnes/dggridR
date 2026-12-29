@@ -3,8 +3,10 @@
 ## Results that change
 
 * **Diamond grids now give the right answers.** All previous versions built them with the wrong neighbourhood metric, which made DGGRID use an unfinished implementation. In version 3.1.1 about 7% of points at resolution 1, falling to 1% at resolution 5, were given an ID that doesn't exist or that of a cell far away. Please redo analyses which used `topology = "DIAMOND"`. Hexagon and triangle grids weren't affected.
+* **Points on the corners of triangles are now put in a triangle which touches them.** In version 3.1.1 about 0.3% of the corners were put in one nearby instead. Points elsewhere weren't affected.
 * **`dgGEO_to_PLANE()` now gives the right answers.** About 85% of its results were wrong, some of them NaN or infinite, because of an out of bounds read in DGGRID. Other conversions to PLANE weren't affected.
 * `area`, `spacing`, and `cls` given with `metric = FALSE` now choose the right resolution. Square miles were converted to square kilometers using the factor for miles, so asking for 1000 mi² cells gave 333 mi² ones.
+* `spacing` now chooses the right resolution for triangle and mixed aperture grids. DGGRID's spacings were too large, by 1.7 times for triangles and up to 1.9 times for mixed apertures.
 * `dgshptogrid()` returns the cells which intersect the features, as documented, rather than those intersecting their bounding box. It also transforms features to longitude/latitude if they have another CRS.
 * `dgrectgrid()` and `dgshptogrid()` choose a suitable `cellsize` by default, so no longer miss cells of fine grids (#61, #77). They warn if you give one that's too coarse.
 * `dgrectgrid()` takes `minlon > maxlon` to mean that the rectangle crosses the antimeridian.

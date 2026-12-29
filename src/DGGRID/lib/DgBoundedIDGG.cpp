@@ -44,17 +44,20 @@ DgBoundedIDGG::DgBoundedIDGG (const DgIDGGBase& IDGGin)
 //std::cout << "     offsetPerQuad_ = (idgg().gridStats().nCells() - 2) / 10;
 
    // calculate the offsetPerQuad
+   // which is left at 0 if there are too many cells to number
+   const bool tooManyCells = idgg().gridStats().tooManyCells();
+   offsetPerQuad_ = 0;
    if (idgg().gridTopo() == dgg::topo::Hexagon)
-      offsetPerQuad_ = (idgg().gridStats().nCells() - 2) / 10;
+   {
+      if (!tooManyCells)
+         offsetPerQuad_ = (idgg().gridStats().nCells() - 2) / 10;
+   }
    else
    {
       setFirstAdd(DgQ2DICoord(1, DgIVec2D(0, 0)));
       setLastAdd(DgQ2DICoord(10, DgIVec2D(idgg().maxI(), idgg().maxJ())));
-
-      if (idgg().gridTopo() == dgg::topo::Triangle)
-         offsetPerQuad_ = static_cast<unsigned long long int>(idgg().mag()) * (idgg().maxJ() + 1);
-      else
-         offsetPerQuad_ = static_cast<unsigned long long int>(idgg().mag()) * idgg().mag();
+      if (!tooManyCells)
+         offsetPerQuad_ = idgg().gridStats().nCells() / 10;
    }
 
    // create the surrogate boundedRF2D
@@ -93,7 +96,7 @@ DgBoundedIDGG::DgBoundedIDGG (const DgIDGGBase& IDGGin)
 std::cout << "mag: " << idgg().mag() << ", /3: " << idgg().mag() / 3 << ", size: " << size() << ", tmpSize: " << tmpSize << ", tmpSize / 10: " << tmpSize/10 << std::endl;
 std::cout  << "quadNum: " << firstAdd().quadNum() << ", offsetPerQuad: " << offsetPerQuad() << std::endl;
 */
-   if ((tmpSize / 10) != offsetPerQuad())
+   if (tooManyCells || (tmpSize / 10) != offsetPerQuad())
    {
 /*
        report("DgBoundedIDGG::DgBoundedIDGG() invalid size setting due to "
@@ -167,8 +170,7 @@ DgBoundedIDGG::decrementAddress (DgQ2DICoord& add) const
       if (add.quadNum() == 1)
          return add = DgQ2DICoord(0, DgIVec2D(0, 0));
 
-      return add = DgQ2DICoord(add.quadNum() - 1,
-                               DgIVec2D(idgg().maxI(), idgg().maxJ()));
+      return add = DgQ2DICoord(add.quadNum() - 1, bnd2D().lastAdd());
    }
 
    DgIVec2D tmpCoord(add.coord());
@@ -183,6 +185,10 @@ DgBoundedIDGG::decrementAddress (DgQ2DICoord& add) const
 unsigned long long int
 DgBoundedIDGG::seqNumAddress (const DgQ2DICoord& add) const
 {
+   if (!validSize())
+      report("DgBoundedIDGG::seqNumAddress(): this grid has too many cells "
+             "for 64-bit sequence numbers", DgBase::Fatal);
+
    unsigned long long int offset = 0;
    int q = add.quadNum();
 
@@ -209,6 +215,10 @@ DgBoundedIDGG::seqNumAddress (const DgQ2DICoord& add) const
 DgQ2DICoord
 DgBoundedIDGG::addFromSeqNum (unsigned long long int sNum) const
 {
+   if (!validSize())
+      report("DgBoundedIDGG::addFromSeqNum(): this grid has too many cells "
+             "for 64-bit sequence numbers", DgBase::Fatal);
+
    if (!zeroBased())
     sNum--;
 
