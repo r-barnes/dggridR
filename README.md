@@ -196,4 +196,4 @@ Citing this Package
 
 Please cite this package as:
 
- > Richard Barnes, Kevin Sahr, and Sebastian Krantz (2026). dggridR: Discrete Global Grids for R. R package version 4.2.0. https://sebkrantz.github.io/dggridR/ doi:10.5281/zenodo.1322866
+ > Richard Barnes, Kevin Sahr, and Sebastian Krantz (2026). dggridR: Discrete Global Grids for R. https://sebkrantz.github.io/dggridR/ doi:10.5281/zenodo.1322866

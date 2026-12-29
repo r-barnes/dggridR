@@ -1,4 +1,4 @@
-# dggridR 4.2.0
+# dggridR (development version)
 
 ## Results that change
 
