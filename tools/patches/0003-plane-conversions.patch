@@ -1,0 +1,14 @@
+Fix converting GEO to PLANE: the number of a triangle was used as the index of a
+triangle around a vertex, reading out of bounds.
+
+--- a/lib/DgIDGGutil.cpp
++++ b/lib/DgIDGGutil.cpp
+@@ -765,7 +765,7 @@ DgProjTriToVertex2DD::convertTypedAddress (const DgProjTriCoord& addIn) const
+ {
+    const DgVertTriVals& triVals = DgVertex2DDRF::triTable(addIn.triNum());
+ 
+-   DgVertex2DDCoord newCoord(true, triVals.quadNum(), addIn.triNum());
++   DgVertex2DDCoord newCoord(true, triVals.quadNum(), triVals.subTri());
+ 
+    DgDVec2D tmpCoord(addIn.coord());
+    tmpCoord.rotate(triVals.rot60() * 60.0L);

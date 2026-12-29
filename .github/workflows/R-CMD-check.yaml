@@ -1,0 +1,74 @@
+name: R-CMD-check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions: read-all
+
+jobs:
+  R-CMD-check:
+    runs-on: ${{ matrix.config.os }}
+    name: ${{ matrix.config.os }} (${{ matrix.config.r }})
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - {os: macos-latest,   r: 'release'}
+          - {os: windows-latest, r: 'release'}
+          - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
+          - {os: ubuntu-latest,  r: 'release'}
+          - {os: ubuntu-latest,  r: 'oldrel-1'}
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          http-user-agent: ${{ matrix.config.http-user-agent }}
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          upload-snapshots: true
+          build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+
+  # Configurations like those of CRAN's additional checks, which have caught us out
+  containers:
+    runs-on: ubuntu-latest
+    name: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        container:
+          - gcc16     # Loading 4.1 crashed only with this compiler
+          - gcc-asan  # Also has the undefined behaviour sanitizer
+    container:
+      image: ghcr.io/r-hub/containers/${{ matrix.container }}:latest
+    steps:
+      - uses: r-hub/actions/checkout@v1
+      - uses: r-hub/actions/platform-info@v1
+      - uses: r-hub/actions/setup-deps@v1
+      - uses: r-hub/actions/run-check@v1
+        with:
+          job-config: '{}'
+
+  vendored-engine:
+    runs-on: ubuntu-latest
+    name: src/DGGRID matches the submodule
+    steps:
+      - uses: actions/checkout@v7
+      # Not using checkout's option, since we need DGGRID's tags
+      - run: git submodule update --init
+      - run: tools/update-dggrid.sh
+      - name: Look for differences
+        run: |
+          git add -A src
+          git diff --cached --exit-code --stat

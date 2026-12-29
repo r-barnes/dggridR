@@ -1,0 +1,14 @@
+Write a leftover debugging message to dgcerr, like every other message, rather
+than to std::cerr, which CRAN doesn't allow.
+
+--- a/lib/DgHexGrid2DS.cpp
++++ b/lib/DgHexGrid2DS.cpp
+@@ -119,7 +119,7 @@
+           isMixed43_ (isMixed43In), numAp4_ (numAp4In), isSuperfund_ (isSuperfundIn),
+           isApSeq_ (isApSeqIn)
+ {
+-std::cerr << "KEVIN: DEPRECATED DgHexGrid2DS" << std::endl;
++dgcerr << "KEVIN: DEPRECATED DgHexGrid2DS" << std::endl;
+    if (isApSeq())
+       report("DgHexGrid2DS::DgHexGrid2DS() isApSeq should be false in this constructor",
+        DgBase::Fatal);

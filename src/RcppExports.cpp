@@ -10,19 +10,84 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-
-RcppExport SEXP _rcpp_module_boot_gridgens();
-RcppExport SEXP _rcpp_module_boot_gridstats();
-RcppExport SEXP _rcpp_module_boot_dgfuncs();
+// cpp_convert
+Rcpp::List cpp_convert(Rcpp::List dggs, std::string from, std::string to, Rcpp::List columns);
+RcppExport SEXP _dggridR_cpp_convert(SEXP dggsSEXP, SEXP fromSEXP, SEXP toSEXP, SEXP columnsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type dggs(dggsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type from(fromSEXP);
+    Rcpp::traits::input_parameter< std::string >::type to(toSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type columns(columnsSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_convert(dggs, from, to, columns));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_boundaries_sfg
+Rcpp::List cpp_boundaries_sfg(Rcpp::List dggs, Rcpp::Nullable<Rcpp::NumericVector> cells, int densify);
+RcppExport SEXP _dggridR_cpp_boundaries_sfg(SEXP dggsSEXP, SEXP cellsSEXP, SEXP densifySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type dggs(dggsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type cells(cellsSEXP);
+    Rcpp::traits::input_parameter< int >::type densify(densifySEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_boundaries_sfg(dggs, cells, densify));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_boundaries_long
+Rcpp::List cpp_boundaries_long(Rcpp::List dggs, Rcpp::Nullable<Rcpp::NumericVector> cells, int densify);
+RcppExport SEXP _dggridR_cpp_boundaries_long(SEXP dggsSEXP, SEXP cellsSEXP, SEXP densifySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type dggs(dggsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type cells(cellsSEXP);
+    Rcpp::traits::input_parameter< int >::type densify(densifySEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_boundaries_long(dggs, cells, densify));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_relatives
+Rcpp::List cpp_relatives(Rcpp::List dggs, Rcpp::NumericVector cells, std::string relation);
+RcppExport SEXP _dggridR_cpp_relatives(SEXP dggsSEXP, SEXP cellsSEXP, SEXP relationSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type dggs(dggsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type cells(cellsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type relation(relationSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_relatives(dggs, cells, relation));
+    return rcpp_result_gen;
+END_RCPP
+}
+// cpp_grid_stats
+Rcpp::DataFrame cpp_grid_stats(Rcpp::List dggs, int max_res);
+RcppExport SEXP _dggridR_cpp_grid_stats(SEXP dggsSEXP, SEXP max_resSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type dggs(dggsSEXP);
+    Rcpp::traits::input_parameter< int >::type max_res(max_resSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_grid_stats(dggs, max_res));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_rcpp_module_boot_gridgens", (DL_FUNC) &_rcpp_module_boot_gridgens, 0},
-    {"_rcpp_module_boot_gridstats", (DL_FUNC) &_rcpp_module_boot_gridstats, 0},
-    {"_rcpp_module_boot_dgfuncs", (DL_FUNC) &_rcpp_module_boot_dgfuncs, 0},
+    {"_dggridR_cpp_convert", (DL_FUNC) &_dggridR_cpp_convert, 4},
+    {"_dggridR_cpp_boundaries_sfg", (DL_FUNC) &_dggridR_cpp_boundaries_sfg, 3},
+    {"_dggridR_cpp_boundaries_long", (DL_FUNC) &_dggridR_cpp_boundaries_long, 3},
+    {"_dggridR_cpp_relatives", (DL_FUNC) &_dggridR_cpp_relatives, 3},
+    {"_dggridR_cpp_grid_stats", (DL_FUNC) &_dggridR_cpp_grid_stats, 2},
     {NULL, NULL, 0}
 };
 
+void force_registered_symbols(DllInfo* dll);
 RcppExport void R_init_dggridR(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
+    force_registered_symbols(dll);
 }

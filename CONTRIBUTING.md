@@ -1,35 +1,39 @@
 Structure
-=============================================
+=========
 
-dggridR consists of several parts connected together with a discomforting amount of duct tape and superglue. These parts are assembled into a directory called `src` which is designed to be nuke-able.
+* `R/` - The user-facing functions. `R/RcppExports.R` is generated.
+* `src/dggrid_bridge.cpp` - The only C++ which knows about both R and DGGRID
+* `src/r_console.cpp` - Sends DGGRID's messages to the R console
+* `src/DGGRID/` - The DGGRID engine. **Generated: don't edit it**
+* `src/Makevars` - **Generated: don't edit it**
+* `submodules/DGGRID` - The upstream engine, pinned to a release
+* `tools/` - What generates the above from the submodule (see below)
 
-These parts are:
-* `submodules/DGGRID` - The upstream engine for manipulating discrete global grids
-* `copy_to_src/dglib.{cpp,h}` - A simplifying layer of C++
-* `copy_to_src/Rwrapper.{h,cpp}` - Code that wraps `dglib.{cpp,h}` for use with R
-* `copy_to_src/cgen_{head,body,funcs}.h` - Full-factorial coordinate conversion code generated with `copy_to_src/func_gen.py`
-* `copy_to_src/func_gen.py` - Autogenerates full-factorial coordinate conversion code
-* `./update_from_upstream.h` - Copies the appropriate files from `submodules/DGGRID` into `src/`
+Common tasks
+============
 
-Why do we have to do this copying? Because R's build model is pretty terrible: it assumes all the code lives in the same directory. If you want a reasonable, subdirectory-based organization of your code things become very painful.
+    Rcpp::compileAttributes()   # After changing the signature of an exported C++ function
+    devtools::document()        # After changing a roxygen comment
+    devtools::test()
+    devtools::check()
 
-Making changes to the C++
-==============================================
+The tests which matter most are in `tests/testthat/test-invariants.R`. They check
+properties which any correct grid must have, for every kind of grid we support. If
+you add a kind of grid, add it to `grid_types()` in `helper-geometry.R`.
 
-Updating the C++ code in dggridR is a multi-step process.
+Updating DGGRID
+===============
 
-1. Pull code from https://github.com/sahrk/DGGRID into https://github.com/r-barnes/DGGRID
-2. Update submodules/DGGRID from https://github.com/r-barnes/DGGRID
-3. Run ./update_from_upstream.sh to update dggridR/src  from submodules/DGGRID
+    git submodule update --init
+    git -C submodules/DGGRID fetch --tags
+    git -C submodules/DGGRID checkout v9.41    # Or whichever release
+    tools/update-dggrid.sh
 
-Making fixes to the C++ code requires running this process in reverse. The following workflow is suggested.
+Then run the tests and commit `submodules/DGGRID`, `src/DGGRID`, and `src/Makevars`
+together. CI checks that they agree.
 
-1. Make any changes you need to submodules/DGGRID. Use submodules/DGGRID/CMakeLists.txt and the usual CMake workflow to ensure these compile.
-2. Use ./update_from_upstream.sh to import your changes into dggridR and test that they work.
-3. Iterate on the above until everything is working.
-4. If you need changes to CRAN soonish, collect changes to submodules/DGGRID into a branch on r-barnes/DGGRID that submodules/DGGRID can point to.
-5. Break changes in submodules/DGGRID apart into small branches on r-barnes/DGGRID which can be made into pull requests to https://github.com/sahrk/DGGRID.
-6. Get Kevin Sahr's to approve and merge the PR's into https://github.com/sahrk/DGGRID.
-7. Update https://github.com/r-barnes/DGGRID
-8. Point submodules/DGGRID to master on https://github.com/r-barnes/DGGRID
-9. Run ./update_from_upstream.sh to update dggridR/src from submodules/DGGRID
+* If linking fails because of undefined symbols, DGGRID has gained a source file
+  that we need: add it to `tools/dggrid-sources.txt`.
+* If a patch in `tools/patches` doesn't apply, redo it against the new version.
+  Please keep these few and small. Fixes to DGGRID itself belong
+  [upstream](https://github.com/sahrk/DGGRID).
