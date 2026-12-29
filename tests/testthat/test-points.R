@@ -41,3 +41,17 @@ test_that("dgpoints_to_cells counts the points inside of each cell", {
   expect_equal(cells$seqnum, dgcellstogrid(dggs, unique(cell))$seqnum)
   expect_false("count" %in% names(dgpoints_to_cells(dggs, p$lon, p$lat)))
 })
+
+test_that("dgpoints_to_cells can save counts", {
+  dggs <- dgconstruct(res = 3)
+  p    <- points()
+  file <- tempfile(fileext = ".shp")
+  expect_equal(dgpoints_to_cells(dggs, p$lon, p$lat, return_count = TRUE, savegrid = file), file)
+  saved <- sf::st_read(file, quiet = TRUE)
+  cells <- dgpoints_to_cells(dggs, p$lon, p$lat, return_count = TRUE)
+  expect_equal(saved$seqnum, cells$seqnum)
+  expect_equal(saved$count, cells$count)
+
+  long <- dgpoints_to_cells(dggs, p$lon, p$lat, return_count = TRUE, return_sf = FALSE)
+  expect_equal(long$count, cells$count[match(long$seqnum, cells$seqnum)])
+})

@@ -17,14 +17,6 @@
 #'                   grids are always aperture 4. Default: 3 for HEXAGON, 4
 #'                   otherwise.
 #'
-#' @param aperture_type  Aperture sequence type. Options are: \code{"PURE"} (single
-#'                       aperture value), \code{"MIXED43"} (aperture-4
-#'                       resolutions followed by aperture-3 ones, HEXAGON only). Default: \code{"PURE"}.
-#'
-#' @param num_aperture_4_res  For \code{aperture_type = "MIXED43"}: number of
-#'                            aperture-4 resolutions before switching to aperture-3.
-#'                            Must be in [0, res]. Default: 0.
-#'
 #' @param res  Resolution. Must be in the range [0,30]. Larger values represent
 #'             finer resolutions. Appropriate resolutions can be found with
 #'             dg_closest_res_to_area(), dg_closest_res_to_spacing(), and
@@ -51,11 +43,6 @@
 #' @param metric    Whether input and output should be in metric (TRUE) or
 #'                  imperial (FALSE)
 #'
-#' @param orient    Grid orientation. Options are: \code{"SPECIFIED"} (use explicit
-#'                  pole and azimuth values) or \code{"RANDOM"} (random uniform
-#'                  orientation; use \code{set.seed()} before for reproducibility).
-#'                  Default: \code{"SPECIFIED"}.
-#'
 #' @param azimuth_deg   Rotation in degrees of grid about its pole, value in [0,360].
 #'                      Default=0.
 #'
@@ -64,6 +51,20 @@
 #'
 #' @param pole_lon_deg  Longitude in degrees of the pole, value in [-180,180].
 #'                      Default=11.25.
+#'
+#' @param aperture_type  Aperture sequence type. Options are: \code{"PURE"} (single
+#'                       aperture value), \code{"MIXED43"} (aperture-4
+#'                       resolutions followed by aperture-3 ones, HEXAGON only). Default: \code{"PURE"}.
+#'
+#' @param num_aperture_4_res  For \code{aperture_type = "MIXED43"}: number of
+#'                            aperture-4 resolutions before switching to aperture-3.
+#'                            Must be in [0,30]. If it's more than \code{res}, every
+#'                            resolution up to that has aperture 4. Default: 0.
+#'
+#' @param orient    Grid orientation. Options are: \code{"SPECIFIED"} (use explicit
+#'                  pole and azimuth values) or \code{"RANDOM"} (random uniform
+#'                  orientation; use \code{set.seed()} before for reproducibility).
+#'                  Default: \code{"SPECIFIED"}.
 #'
 #' @return          Returns a dggs object (a list of class \code{"dggs"}) which can be passed to other dggridR
 #'                  functions
@@ -89,8 +90,6 @@ dgconstruct <- function(
   projection         = 'ISEA',
   aperture           = if (topology == 'HEXAGON') 3 else 4,
   topology           = 'HEXAGON',
-  aperture_type      = 'PURE',
-  num_aperture_4_res = 0L,
   res                = NA,
   precision          = 7,
   area               = NA,
@@ -99,10 +98,13 @@ dgconstruct <- function(
   resround           = 'nearest',
   metric             = TRUE,
   show_info          = TRUE,
-  orient             = 'SPECIFIED',
   azimuth_deg        = 0,
   pole_lat_deg       = 58.28252559,
-  pole_lon_deg       = 11.25
+  pole_lon_deg       = 11.25,
+  # New arguments go last, so that code which gives the others by position works
+  aperture_type      = 'PURE',
+  num_aperture_4_res = 0L,
+  orient             = 'SPECIFIED'
 ) {
   if (sum(!is.na(c(res, area, spacing, cls))) != 1)
     stop('Exactly one of res, area, spacing, or cls must be given')
@@ -219,7 +221,10 @@ dgverify <- function(dggs) {
   if (aperture_type == 'MIXED43') {
     if (dggs[['topology']] != 'HEXAGON')
       fail("aperture_type 'MIXED43' requires topology 'HEXAGON'")
-    check_range('num_aperture_4_res', 0, dggs[['res']])
+    # This describes the whole sequence of grids, whichever `res` we're at
+    check_range('num_aperture_4_res', 0, MAX_RES)
+    if (dggs[['num_aperture_4_res']] != round(dggs[['num_aperture_4_res']]))
+      fail('dggs num_aperture_4_res must be an integer')
   } else if (dggs[['topology']] == 'HEXAGON') {
     check_choice('aperture', dggs[['aperture']], c(3, 4, 7))
   } else if (!identical(as.numeric(dggs[['aperture']]), 4)) {

@@ -101,7 +101,7 @@
 #' @importFrom Rcpp evalCpp
 #' @importFrom collapse GRP fmean fsum
 #' @importFrom sf st_bbox st_coordinates st_crs st_geometry st_intersects
-#' @importFrom sf st_is st_is_empty st_make_valid st_read st_set_crs st_sf st_sfc st_transform
+#' @importFrom sf st_is st_is_empty st_make_valid st_polygon st_read st_set_crs st_sf st_sfc st_transform
 #' @importFrom sf sf_use_s2 write_sf
-#' @importFrom s2 s2_bounds_rect
+#' @importFrom s2 as_s2_geography s2_bounds_rect s2_distance s2_dwithin s2_lnglat
 NULL

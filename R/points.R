@@ -14,10 +14,14 @@
 #' @param lat         Numeric vector of latitudes (decimal degrees).
 #' @param return_count Logical. If \code{TRUE}, add a \code{count} column with
 #'                    the number of input points in each cell. Default: \code{FALSE}.
-#' @param \dots       Further arguments passed to \code{\link{dgcellstogrid}}.
+#' @param savegrid    If given, the shapefile to write the cells to.
+#' @param return_sf   If \code{FALSE}, return a data frame of the coordinates of the
+#'                    cells' vertices instead.
+#' @param densify     Number of extra vertices to add along each edge.
 #'
 #' @return An sf data frame of cell boundaries. If \code{return_count=TRUE},
-#'         includes a \code{count} integer column.
+#'         includes a \code{count} integer column. If \code{!is.na(savegrid)},
+#'         returns a filename.
 #'
 #' @examples
 #' library(dggridR)
@@ -27,16 +31,17 @@
 #' head(grid)
 #' 
 #' @export
-dgpoints_to_cells <- function(dggs, lon, lat, return_count = FALSE, ...) {
+dgpoints_to_cells <- function(dggs, lon, lat, return_count = FALSE,
+                              savegrid = NA, return_sf = TRUE, densify = 0L) {
   seqnums <- dgGEO_to_SEQNUM(dggs, lon, lat)$seqnum
   seqnums <- seqnums[!is.na(seqnums)]
-  grid    <- dgcellstogrid(dggs, seqnums, ...)
+  grid    <- dgcellstogrid(dggs, seqnums, return_sf = return_sf || !is.na(savegrid), densify = densify)
   if (return_count) {
     ids        <- unique(seqnums)
     counts     <- tabulate(match(seqnums, ids), length(ids))
     grid$count <- counts[match(grid$seqnum, ids)]
   }
-  grid
+  if (is.na(savegrid)) grid else dgsavegrid(grid, savegrid)
 }
 
 

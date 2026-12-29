@@ -4,7 +4,15 @@
 \alias{dgpoints_to_cells}
 \title{Return grid cells containing input points}
 \usage{
-dgpoints_to_cells(dggs, lon, lat, return_count = FALSE, ...)
+dgpoints_to_cells(
+  dggs,
+  lon,
+  lat,
+  return_count = FALSE,
+  savegrid = NA,
+  return_sf = TRUE,
+  densify = 0L
+)
 }
 \arguments{
 \item{dggs}{A dggs object from \code{\link{dgconstruct}}.}
@@ -16,11 +24,17 @@ dgpoints_to_cells(dggs, lon, lat, return_count = FALSE, ...)
 \item{return_count}{Logical. If \code{TRUE}, add a \code{count} column with
 the number of input points in each cell. Default: \code{FALSE}.}
 
-\item{\dots}{Further arguments passed to \code{\link{dgcellstogrid}}.}
+\item{savegrid}{If given, the shapefile to write the cells to.}
+
+\item{return_sf}{If \code{FALSE}, return a data frame of the coordinates of the
+cells' vertices instead.}
+
+\item{densify}{Number of extra vertices to add along each edge.}
 }
 \value{
 An sf data frame of cell boundaries. If \code{return_count=TRUE},
-        includes a \code{count} integer column.
+        includes a \code{count} integer column. If \code{!is.na(savegrid)},
+        returns a filename.
 }
 \description{
 Finds the grid cells that contain each of the supplied lon/lat points

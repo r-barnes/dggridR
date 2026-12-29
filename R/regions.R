@@ -62,10 +62,9 @@ dg_cells_in_boxes <- function(dggs, xmin, ymin, xmax, ymax, cellsize = NULL) {
         'Omit it to have a suitable value chosen.',
         call. = FALSE
       )
-    return(list(inside = dg_sample_boxes(dggs, xmin, ymin, xmax, ymax, cellsize), nearby = numeric()))
   }
 
-  cellsize <- 0.3 * width
+  spacing  <- 0.3 * width
   pad      <- 2 * width
   bottom   <- pmax(ymin - pad, -90)
   top      <- pmin(ymax + pad, 90)
@@ -74,16 +73,108 @@ dg_cells_in_boxes <- function(dggs, xmin, ymin, xmax, ymax, cellsize = NULL) {
   left     <- xmin - pad_x
   right    <- xmax + pad_x
 
-  inside <- dg_sample_boxes(dggs, xmin, ymin, xmax, ymax, cellsize)
+  inside <- dg_sample_boxes(dggs, xmin, ymin, xmax, ymax, if (is.null(cellsize)) spacing else cellsize)
   frame  <- dg_sample_boxes(
     dggs,
     xmin = c(left,   left,  left, xmax),
     ymin = c(bottom, ymax,  ymin, ymin),
     xmax = c(right,  right, xmin, right),
     ymax = c(ymin,   top,   ymax, ymax),
-    cellsize
+    spacing
   )
   list(inside = inside, nearby = setdiff(frame, inside))
+}
+
+# IDs of those cells whose boundary enters a longitude/latitude box, given their
+# vertices by cpp_boundaries_long(). Edges are arcs of great circles, and a corner
+# of a cell may reach across a thin box without there being a vertex inside of it.
+dg_cells_meeting_box <- function(v, xmin, ymin, xmax, ymax) {
+  in_lons <- function(lon) (lon - xmin) %% 360 <= xmax - xmin
+  in_lats <- function(lat) lat >= ymin & lat <= ymax
+  meets   <- in_lons(v$x) & in_lats(v$y)
+
+  # Each edge goes from `a` to `b`, along the great circle whose normal is `n`
+  xyz   <- function(lon, lat) {
+    lon <- lon * pi / 180
+    lat <- lat * pi / 180
+    cbind(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))
+  }
+  cross <- function(a, b) a[, c(2, 3, 1), drop = FALSE] * b[, c(3, 1, 2), drop = FALSE] -
+    a[, c(3, 1, 2), drop = FALSE] * b[, c(2, 3, 1), drop = FALSE]
+  first <- which(utils::head(v$seqnum, -1) == utils::tail(v$seqnum, -1))
+  a     <- xyz(v$x[first], v$y[first])
+  b     <- xyz(v$x[first + 1], v$y[first + 1])
+  n     <- cross(a, b)
+  on_edge <- function(lon, lat) {
+    p <- xyz(lon, lat)
+    rowSums(cross(a, p) * n) >= 0 & rowSums(cross(p, b) * n) >= 0
+  }
+  found <- function(x) !is.na(x) & x
+
+  crosses <- logical(length(first))
+  for (lon in c(xmin, xmax)) {
+    lat     <- atan(-(n[, 1] * cos(lon * pi / 180) + n[, 2] * sin(lon * pi / 180)) / n[, 3]) * 180 / pi
+    crosses <- crosses | found(in_lats(lat) & on_edge(rep(lon, length(lat)), lat))
+  }
+  for (lat in c(ymin, ymax)) {
+    # A great circle meets a parallel twice, if at all
+    ratio  <- -n[, 3] * tan(lat * pi / 180) / sqrt(n[, 1]^2 + n[, 2]^2)
+    offset <- acos(replace(ratio, found(abs(ratio) > 1), NA))
+    for (side in c(-1, 1)) {
+      lon     <- (atan2(n[, 2], n[, 1]) + side * offset) * 180 / pi
+      crosses <- crosses | found(in_lons(lon) & on_edge(lon, rep(lat, length(lon))))
+    }
+  }
+
+  unique(c(v$seqnum[meets], v$seqnum[first[crosses]]))
+}
+
+# Split boxes, one for each feature, until they're no larger than `size` degrees,
+# without the parts that the feature isn't in. The box around a river, say, is
+# mostly empty, and would take far longer to search than the river does.
+dg_split_boxes <- function(region, box, size) {
+  box <- data.frame(box, feature = seq_along(region))
+  if (sf_use_s2()) region <- as_s2_geography(region)
+
+  done <- list()
+  while (nrow(box) > 0) {
+    # Longest where the parallels are, which is nearest to the equator
+    lat    <- ifelse(box$ymin * box$ymax < 0, 0, pmin(abs(box$ymin), abs(box$ymax)))
+    width  <- (box$xmax - box$xmin) * cos(lat * pi / 180)
+    height <- box$ymax - box$ymin
+    small  <- pmax(width, height) <= size
+    done[[length(done) + 1]] <- box[small, ]
+
+    box  <- box[!small, ]
+    wide <- (width > height)[!small]
+    x    <- ifelse(wide, (box$xmin + box$xmax) / 2, box$xmax)
+    y    <- ifelse(wide, box$ymax, (box$ymin + box$ymax) / 2)
+    low  <- transform(box, xmax = x, ymax = y)
+    high <- transform(box, xmin = ifelse(wide, x, box$xmin), ymin = ifelse(wide, box$ymin, y))
+    box  <- rbind(low, high)
+    box  <- box[dg_box_has_feature(region, box), ]
+  }
+  do.call(rbind, done)
+}
+
+# Whether each box may contain part of its feature; never wrongly FALSE
+dg_box_has_feature <- function(region, box) {
+  if (nrow(box) == 0) return(logical())
+  if (!sf_use_s2()) {
+    tiles <- lapply(seq_len(nrow(box)), function(i) {
+      b <- box[i, ]
+      st_polygon(list(cbind(b$xmin + c(0, 1, 1, 0, 0) * (b$xmax - b$xmin),
+                            b$ymin + c(0, 0, 1, 1, 0) * (b$ymax - b$ymin))))
+    })
+    return(lengths(st_intersects(st_sfc(tiles, crs = 4326), region)) > 0)
+  }
+  # The sides of a box aren't great circles, so use a circle around it instead.
+  # Its corners are the furthest from its center, unless it's very wide.
+  x      <- (box$xmin + box$xmax) / 2
+  center <- s2_lnglat((x + 180) %% 360 - 180, (box$ymin + box$ymax) / 2)
+  corner <- function(lat) s2_lnglat((box$xmin + 180) %% 360 - 180, lat)
+  radius <- pmax(s2_distance(center, corner(box$ymin)), s2_distance(center, corner(box$ymax)))
+  box$xmax - box$xmin > 90 | s2_dwithin(center, region[box$feature], 1.001 * radius)
 }
 
 
@@ -137,10 +228,9 @@ dgrectgrid <- function(dggs, minlat = -1, minlon = -1, maxlat = -1, maxlon = -1,
 
   cells <- dg_cells_in_boxes(dggs, minlon, minlat, maxlon, maxlat, cellsize)
   v     <- cpp_boundaries_long(dggs, cells$nearby, 0L)
-  # Those nearby cells which intersect the rectangle have a vertex inside of it
-  inside <- v$y >= minlat & v$y <= maxlat & (v$x - minlon) %% 360 <= maxlon - minlon
+  meets <- dg_cells_meeting_box(v, minlon, minlat, maxlon, maxlat)
 
-  dgcellstogrid(dggs, union(cells$inside, v$seqnum[inside]), ...)
+  dgcellstogrid(dggs, union(cells$inside, meets), ...)
 }
 
 
@@ -206,7 +296,7 @@ dgshptogrid <- function(dggs, shpfname, cellsize = NULL, ...) {
   region <- region[!is_point]
   if (length(region) > 0) {
     # A box for each feature, since a box around all of them may be mostly empty
-    box        <- dg_bounds(region)
+    box        <- dg_split_boxes(region, dg_bounds(region), 32 * dg_cell_width(dggs))
     candidates <- dg_cells_in_boxes(dggs, box$xmin, box$ymin, box$xmax, box$ymax, cellsize)
     boundaries <- dgcellstogrid(dggs, c(candidates$inside, candidates$nearby))
     cells      <- c(cells, boundaries$seqnum[lengths(st_intersects(boundaries, region)) > 0])

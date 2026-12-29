@@ -8,8 +8,6 @@ dgconstruct(
   projection = "ISEA",
   aperture = if (topology == "HEXAGON") 3 else 4,
   topology = "HEXAGON",
-  aperture_type = "PURE",
-  num_aperture_4_res = 0L,
   res = NA,
   precision = 7,
   area = NA,
@@ -18,10 +16,12 @@ dgconstruct(
   resround = "nearest",
   metric = TRUE,
   show_info = TRUE,
-  orient = "SPECIFIED",
   azimuth_deg = 0,
   pole_lat_deg = 58.28252559,
-  pole_lon_deg = 11.25
+  pole_lon_deg = 11.25,
+  aperture_type = "PURE",
+  num_aperture_4_res = 0L,
+  orient = "SPECIFIED"
 )
 }
 \arguments{
@@ -36,14 +36,6 @@ otherwise.}
 
 \item{topology}{Shape of cell. Options are: HEXAGON, DIAMOND, TRIANGLE.
 Default: HEXAGON}
-
-\item{aperture_type}{Aperture sequence type. Options are: \code{"PURE"} (single
-aperture value), \code{"MIXED43"} (aperture-4
-resolutions followed by aperture-3 ones, HEXAGON only). Default: \code{"PURE"}.}
-
-\item{num_aperture_4_res}{For \code{aperture_type = "MIXED43"}: number of
-aperture-4 resolutions before switching to aperture-3.
-Must be in [0, res]. Default: 0.}
 
 \item{res}{Resolution. Must be in the range [0,30]. Larger values represent
 finer resolutions. Appropriate resolutions can be found with
@@ -71,11 +63,6 @@ imperial (FALSE)}
 
 \item{show_info}{Print the area, spacing, and CLS of the chosen resolution.}
 
-\item{orient}{Grid orientation. Options are: \code{"SPECIFIED"} (use explicit
-pole and azimuth values) or \code{"RANDOM"} (random uniform
-orientation; use \code{set.seed()} before for reproducibility).
-Default: \code{"SPECIFIED"}.}
-
 \item{azimuth_deg}{Rotation in degrees of grid about its pole, value in [0,360].
 Default=0.}
 
@@ -84,6 +71,20 @@ Default=58.28252559.}
 
 \item{pole_lon_deg}{Longitude in degrees of the pole, value in [-180,180].
 Default=11.25.}
+
+\item{aperture_type}{Aperture sequence type. Options are: \code{"PURE"} (single
+aperture value), \code{"MIXED43"} (aperture-4
+resolutions followed by aperture-3 ones, HEXAGON only). Default: \code{"PURE"}.}
+
+\item{num_aperture_4_res}{For \code{aperture_type = "MIXED43"}: number of
+aperture-4 resolutions before switching to aperture-3.
+Must be in [0,30]. If it's more than \code{res}, every
+resolution up to that has aperture 4. Default: 0.}
+
+\item{orient}{Grid orientation. Options are: \code{"SPECIFIED"} (use explicit
+pole and azimuth values) or \code{"RANDOM"} (random uniform
+orientation; use \code{set.seed()} before for reproducibility).
+Default: \code{"SPECIFIED"}.}
 }
 \value{
 Returns a dggs object (a list of class \code{"dggs"}) which can be passed to other dggridR

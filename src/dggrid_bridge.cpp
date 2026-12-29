@@ -159,6 +159,73 @@ int num_columns(const Coords c) {
   }
 }
 
+// How far outside of its triangle or quad rounding may put a point
+constexpr double PLANE_TOLERANCE = 1e-6;
+
+// Whether (x, y) is in the parallelogram with corners (0, 0), (1, 0), and
+// (-1/2, sqrt(3)/2), in which DGGRID puts each pair of triangles
+bool in_quad(const double x, const double y) {
+  const double v = 2 * y / std::sqrt(3.0);
+  const double u = x + v / 2;
+  return u >= -PLANE_TOLERANCE && u <= 1 + PLANE_TOLERANCE && v >= -PLANE_TOLERANCE &&
+         v <= 1 + PLANE_TOLERANCE;
+}
+
+// Whether (x, y) is in the triangle with corners (0, 0), (1, 0), and (1/2, sqrt(3)/2)
+bool in_triangle(const double x, const double y) {
+  const double h = std::sqrt(3.0);
+  return y >= -PLANE_TOLERANCE && y <= h * x + PLANE_TOLERANCE &&
+         y <= h * (1 - x) + PLANE_TOLERANCE;
+}
+
+// DGGRID indexes arrays with triangle and quad numbers without checking them,
+// and converts addresses which aren't cells to places that they aren't.
+void check_coords(const Grid& grid, const Coords from, const double* v) {
+  const auto check_index = [&](const char* name, const int last) {
+    if (!(v[0] >= 0 && v[0] <= last && v[0] == std::floor(v[0]))) {
+      Rcpp::stop("%s numbers must be whole numbers in the range [0, %d]; found %g.", name, last,
+                 v[0]);
+    }
+  };
+  if (from == Coords::GEO) {
+    if (std::abs(v[1]) > 90) {
+      Rcpp::stop(
+          "Latitudes must be in the range [-90, 90]; found %f. "
+          "Are longitude and latitude swapped?",
+          v[1]);
+    }
+  } else if (from == Coords::PROJTRI) {
+    check_index("Triangle", 19);
+    if (!in_triangle(v[1], v[2])) {
+      Rcpp::stop("The point (%g, %g) is outside of triangle %g", v[1], v[2], v[0]);
+    }
+  } else if (from == Coords::Q2DD) {
+    check_index("Quad", 11);
+    // Quads 0 and 11 are only the points where the others meet
+    const bool is_point = v[0] == 0 || v[0] == 11;
+    if (is_point ? std::max(std::abs(v[1]), std::abs(v[2])) > PLANE_TOLERANCE
+                 : !in_quad(v[1], v[2])) {
+      Rcpp::stop("The point (%g, %g) is outside of quad %g", v[1], v[2], v[0]);
+    }
+  } else if (from == Coords::Q2DI) {
+    check_index("Quad", 11);
+    bool is_cell = true;
+    for (int c = 1; c <= 2; c++) {
+      is_cell = is_cell && v[c] >= 0 && v[c] <= MAX_EXACT_DOUBLE && v[c] == std::floor(v[c]);
+    }
+    if (is_cell) {
+      const DgIVec2D ij(static_cast<long long>(v[1]), static_cast<long long>(v[2]));
+      const auto& bounds = grid.dgg().bndRF();
+      is_cell = bounds.validAddress(DgQ2DICoord(static_cast<int>(v[0]), ij)) &&
+                bounds.bnd2D().validAddress(ij);
+    }
+    if (!is_cell) {
+      Rcpp::stop("Quad %g has no cell (%g, %g) at resolution %d", v[0], v[1], v[2], grid.res());
+    }
+  }
+}
+
+// `v` must have been checked by check_coords()
 std::unique_ptr<DgLocation> read_location(const Grid& grid, const Coords from, const double* v) {
   const DgIDGGBase& dgg = grid.dgg();
   switch (from) {
@@ -173,7 +240,7 @@ std::unique_ptr<DgLocation> read_location(const Grid& grid, const Coords from, c
           dgg.q2ddRF().makeLocation(DgQ2DDCoord(static_cast<int>(v[0]), DgDVec2D(v[1], v[2]))));
     case Coords::Q2DI:
       return std::unique_ptr<DgLocation>(dgg.makeLocation(DgQ2DICoord(
-          static_cast<int>(v[0]), DgIVec2D(std::llround(v[1]), std::llround(v[2])))));
+          static_cast<int>(v[0]), DgIVec2D(static_cast<long long>(v[1]), static_cast<long long>(v[2])))));
     case Coords::SEQNUM:
       return grid.cell(v[0], grid.res());
     default:
@@ -308,12 +375,7 @@ Rcpp::List cpp_convert(Rcpp::List dggs, std::string from, std::string to, Rcpp::
     if (!is_finite) {
       continue;  // Missing in, missing out
     }
-    if (in_coords == Coords::GEO && std::abs(v[1]) > 90) {
-      Rcpp::stop(
-          "Latitudes must be in the range [-90, 90]; found %f. "
-          "Are longitude and latitude swapped?",
-          v[1]);
-    }
+    check_coords(grid, in_coords, v);
     if (in_coords == Coords::SEQNUM) {
       check_cell_ids(Rcpp::NumericVector::create(v[0]), num_cells);
     }

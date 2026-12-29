@@ -8,8 +8,9 @@
 * `area`, `spacing`, and `cls` given with `metric = FALSE` now choose the right resolution. Square miles were converted to square kilometers using the factor for miles, so asking for 1000 mi² cells gave 333 mi² ones.
 * `spacing` now chooses the right resolution for triangle and mixed aperture grids. DGGRID's spacings were too large, by 1.7 times for triangles and up to 1.9 times for mixed apertures.
 * `dgshptogrid()` returns the cells which intersect the features, as documented, rather than those intersecting their bounding box. It also transforms features to longitude/latitude if they have another CRS.
-* `dgshptogrid()` no longer misses cells near the long edges of features, which bulge towards the poles, or for features which cross the antimeridian or contain a pole.
+* `dgshptogrid()` no longer misses cells near the long edges of features, which bulge towards the poles, or for features which cross the antimeridian or contain a pole. The time it takes depends upon the size of the features, not of the boxes around them.
 * `dgrectgrid()` and `dgshptogrid()` choose a suitable `cellsize` by default, so no longer miss cells of fine grids (#61, #77). They warn if you give one that's too coarse.
+* `dgrectgrid()` finds cells which only reach across a thin rectangle with one corner.
 * `dgrectgrid()` takes `minlon > maxlon` to mean that the rectangle crosses the antimeridian.
 * `dgparent()` returns the cell containing the center of each cell. It could return one which only touched it at a corner.
 * `dgmaxcell()` and `dggetres()` are right for mixed aperture grids and no longer overflow at fine resolutions.
@@ -19,11 +20,15 @@
 
 * Missing or infinite coordinates give an `NA` cell. They used to give 1.5e19.
 * It's now an error to give latitudes outside of [-90, 90], coordinate vectors with different lengths, or cell IDs which aren't in the grid; or to use grids with so many cells that R can't represent their IDs exactly.
+* It's now an error to give triangle or quad numbers that don't exist, points outside of their triangle or quad, or `Q2DI` coordinates that aren't a cell's. Some of these crashed R, and others gave the wrong place.
 * Asking to round to a resolution which doesn't exist is an error.
 * Diamond and triangle grids must have `aperture = 4`, which is now their default.
 
 ## Other changes
 
+* `num_aperture_4_res` may be larger than `res`, so `dgsetres()` can make a mixed aperture grid as coarse as you like.
+* The arguments of `dgconstruct()` that were new in 4.1 now follow the others, so code which gives those by position works as it did in version 3.
+* `dgpoints_to_cells()` can save its counts to a shapefile.
 * DGGRID has been updated from 9.0b to 9.41. It's now an unmodified copy of a release from <https://github.com/sahrk/DGGRID>, apart from a few small fixes in `tools/patches`.
 * This fixes the crash on loading the package that kept 4.1 off CRAN. The cause was in DGGRID: a global in `DgHierNdx.cpp` was initialised by copying globals from other files, which might not have been initialised yet. It crashes with GCC 16 without any involvement by R, Rcpp, or C++ I/O, so the workarounds for those have been removed.
 * `dgconstruct()` returns an object with class `dggs`, which has a `print()` method. It can still be used as a list.

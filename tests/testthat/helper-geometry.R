@@ -36,7 +36,6 @@ grid_types <- function() {
 }
 
 make_grid <- function(type, res) {
-  if (!is.null(type$num_aperture_4_res)) type$num_aperture_4_res <- min(type$num_aperture_4_res, res)
   do.call(dgconstruct, c(type, list(res = res)))
 }
 
