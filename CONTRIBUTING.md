@@ -17,6 +17,13 @@ Common tasks
     devtools::test()
     devtools::check()
 
+To build with Clang and extra warnings:
+
+    R_MAKEVARS_USER="$PWD/tools/Makevars.warnings" R CMD INSTALL --preclean .
+
+CI fails if these find anything in our own C++. Warnings from `src/DGGRID` should be
+fixed upstream.
+
 The tests which matter most are in `tests/testthat/test-invariants.R`. They check
 properties which any correct grid must have, for every kind of grid we support. If
 you add a kind of grid, add it to `grid_types()` in `helper-geometry.R`.

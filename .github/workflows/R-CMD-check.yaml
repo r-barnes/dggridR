@@ -72,3 +72,22 @@ jobs:
         run: |
           git add -A src
           git diff --cached --exit-code --stat
+
+  clang-warnings:
+    runs-on: ubuntu-latest
+    name: Clang warnings
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+      - name: Build with tools/Makevars.warnings
+        shell: bash
+        run: |
+          R_MAKEVARS_USER="$PWD/tools/Makevars.warnings" R CMD INSTALL --preclean . 2>&1 | tee build.log
+      # Those from src/DGGRID are only shown, since they must be fixed upstream.
+      # RcppExports.cpp is generated, and its warnings come from Rcpp's macros.
+      - name: Look for warnings from our own code
+        run: |
+          ! grep -E '^[A-Za-z_]+\.(cpp|h):.* warning: ' build.log | grep -v '^RcppExports\.cpp:'

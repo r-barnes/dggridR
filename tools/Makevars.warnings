@@ -1,0 +1,68 @@
+# Build with Clang and extra warnings. For development and CI only: src/Makevars
+# can't have these since CRAN doesn't allow warning flags there and GCC rejects
+# many of them.
+#
+# Usage: R_MAKEVARS_USER="$PWD/tools/Makevars.warnings" R CMD INSTALL --preclean .
+
+# Warnings from Rcpp's headers are hidden by treating them as system headers
+WARNINGS = \
+  -Wno-unknown-warning-option \
+  -Waddress \
+  -Wambiguous-reversed-operator \
+  -Wbitwise-instead-of-logical \
+  -Wdangling \
+  -Wdeprecated-copy-with-user-provided-copy \
+  -Wdeprecated-dynamic-exception-spec \
+  -Wdeprecated-implementations \
+  -Wdeprecated-redundant-constexpr-static-def \
+  -Wdeprecated-this-capture \
+  -Wenum-compare \
+  -Wgcc-compat \
+  -Wheader-hygiene \
+  -Wimplicit-fallthrough \
+  -Wimplicitly-unsigned-literal \
+  -Wimport-preprocessor-directive-pedantic \
+  -Wincompatible-function-pointer-types \
+  -Winfinite-recursion \
+  -Wmisleading-indentation \
+  -Wmismatched-tags \
+  -Wmissing-braces \
+  -Wmove \
+  -Wnull-conversion \
+  -Wpacked-non-pod \
+  -Wparentheses \
+  -Wpessimizing-move \
+  -Wself-assign \
+  -Wsemicolon-before-method-body \
+  -Wshift-sign-overflow \
+  -Wstring-concatenation \
+  -Wstring-conversion \
+  -Wtautological-compare \
+  -Wtautological-constant-in-range-compare \
+  -Wthread-safety \
+  -Wundefined-var-template \
+  -Wuninitialized-const-reference \
+  -Wuninitialized \
+  -Wunreachable-code-break \
+  -Wunreachable-code-fallthrough \
+  -Wunused-but-set-variable \
+  -Wunused-const-variable \
+  -Wunused-exception-parameter \
+  -Wunused-label \
+  -Wunused-local-typedef \
+  -Wunused-value \
+  -Wunused-variable \
+  -Wvexing-parse
+
+CC = clang
+CXX = clang++
+CXX11 = clang++
+CXX14 = clang++
+CXX17 = clang++
+CXX20 = clang++
+
+CXXFLAGS = -g -O2 -Wall -pedantic $(WARNINGS) --system-header-prefix=Rcpp
+CXX11FLAGS = $(CXXFLAGS)
+CXX14FLAGS = $(CXXFLAGS)
+CXX17FLAGS = $(CXXFLAGS)
+CXX20FLAGS = $(CXXFLAGS)
